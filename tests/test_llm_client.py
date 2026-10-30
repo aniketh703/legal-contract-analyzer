@@ -167,3 +167,13 @@ def test_genai_sdk_errors_become_llm_error():
     sdk.models.generate_content.side_effect = RuntimeError("503 unavailable")
     with pytest.raises(LLMError, match="503"):
         GenAIClient("p", client=sdk).complete(MSGS)
+
+
+def test_ollama_backend_local_url_and_free():
+    from pipeline.llm_client import OllamaClient
+    session = FakeSession([OK])
+    client = OllamaClient("gemma4:e4b", "http://localhost:11434/", session=session)
+    client.complete(MSGS)
+    assert session.posts[0]["url"] == "http://localhost:11434/v1/chat/completions"
+    assert session.posts[0]["json"]["model"] == "gemma4:e4b"
+    assert cost_usd("gemma4:e4b", 1000, 1000) == 0.0
