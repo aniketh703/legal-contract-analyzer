@@ -1,0 +1,1477 @@
+{
+  "analyzer": "v1_template",
+  "config": {
+    "use_embeddings": true,
+    "top_k": 5
+  },
+  "gold_path": "data\\eval\\kanoon_gold.csv",
+  "generated_at": "2026-11-10T15:34:30.064098+00:00",
+  "rows_skipped_invalid": 0,
+  "metrics": {
+    "counts": {
+      "rows": 36,
+      "in_scope": 25,
+      "mixed": 4,
+      "out_of_scope": 7
+    },
+    "retrieval": {
+      "n": 29,
+      "hit@1": 0.3103448275862069,
+      "recall@1": 0.20689655172413793,
+      "hit@3": 0.5172413793103449,
+      "recall@3": 0.41379310344827586,
+      "hit@5": 0.5517241379310345,
+      "recall@5": 0.4827586206896552,
+      "mrr": 0.40344827586206894
+    },
+    "type_accuracy": 0.3548387096774194,
+    "citations": {
+      "precision_vs_court": 0.1310344827586207,
+      "rows_without_citations": 0,
+      "unsupported_rate": 0.0,
+      "rows_with_unsupported": 0.0
+    },
+    "refusal": {
+      "refused_out_of_scope": 0.0,
+      "answered_out_of_scope": 1.0,
+      "false_refusal_in_scope": 0.0
+    },
+    "retrieval_confidence": {
+      "mean_top_score_in_scope": 0.031696000000000016,
+      "mean_top_score_out_of_scope": 0.03167142857142857
+    },
+    "latency_ms": {
+      "p50": 183.69099999995342,
+      "p95": 325.59544999969603
+    },
+    "cost_usd": {
+      "total": 0.0,
+      "per_clause": 0.0,
+      "rows_unknown": 0
+    },
+    "by_outcome": {
+      "enforceable": {
+        "n": 14,
+        "hit@1": 0.21428571428571427,
+        "recall@1": 0.13095238095238096,
+        "hit@3": 0.5714285714285714,
+        "recall@3": 0.48809523809523814,
+        "hit@5": 0.5714285714285714,
+        "recall@5": 0.5238095238095238,
+        "mrr": 0.35714285714285715
+      },
+      "partly_enforceable": {
+        "n": 6,
+        "hit@1": 0.3333333333333333,
+        "recall@1": 0.25,
+        "hit@3": 0.3333333333333333,
+        "recall@3": 0.25,
+        "hit@5": 0.5,
+        "recall@5": 0.5,
+        "mrr": 0.3666666666666667
+      },
+      "unenforceable": {
+        "n": 9,
+        "hit@1": 0.4444444444444444,
+        "recall@1": 0.2962962962962963,
+        "hit@3": 0.5555555555555556,
+        "recall@3": 0.4074074074074074,
+        "hit@5": 0.5555555555555556,
+        "recall@5": 0.4074074074074074,
+        "mrr": 0.5
+      }
+    },
+    "by_gold_type": {
+      "Arbitration": {
+        "n": 3,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 0.0,
+        "recall@3": 0.0,
+        "hit@5": 0.0,
+        "recall@5": 0.0,
+        "mrr": 0.0
+      },
+      "Exclusivity": {
+        "n": 1,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 0.0,
+        "recall@3": 0.0,
+        "hit@5": 0.0,
+        "recall@5": 0.0,
+        "mrr": 0.0
+      },
+      "ForceMajeure": {
+        "n": 3,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 0.6666666666666666,
+        "recall@3": 0.6666666666666666,
+        "hit@5": 0.6666666666666666,
+        "recall@5": 0.6666666666666666,
+        "mrr": 0.27777777777777773
+      },
+      "GoverningLaw": {
+        "n": 1,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 0.0,
+        "recall@3": 0.0,
+        "hit@5": 0.0,
+        "recall@5": 0.0,
+        "mrr": 0.0
+      },
+      "Indemnification": {
+        "n": 4,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 0.5,
+        "recall@3": 0.375,
+        "hit@5": 0.5,
+        "recall@5": 0.5,
+        "mrr": 0.25
+      },
+      "LiabilityCap": {
+        "n": 4,
+        "hit@1": 1.0,
+        "recall@1": 0.375,
+        "hit@3": 1.0,
+        "recall@3": 0.375,
+        "hit@5": 1.0,
+        "recall@5": 0.5,
+        "mrr": 1.0
+      },
+      "LiquidatedDamages": {
+        "n": 5,
+        "hit@1": 0.6,
+        "recall@1": 0.5,
+        "hit@3": 0.6,
+        "recall@3": 0.6,
+        "hit@5": 0.6,
+        "recall@5": 0.6,
+        "mrr": 0.6
+      },
+      "NoSolicitOfEmployees": {
+        "n": 1,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.3333333333333333
+      },
+      "NonCompete": {
+        "n": 2,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 0.5,
+        "recall@3": 0.5,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.26666666666666666
+      },
+      "OTHER": {
+        "n": 4,
+        "hit@1": 0.5,
+        "recall@1": 0.5,
+        "hit@3": 0.5,
+        "recall@3": 0.5,
+        "hit@5": 0.5,
+        "recall@5": 0.5,
+        "mrr": 0.5
+      },
+      "Termination": {
+        "n": 1,
+        "hit@1": 0.0,
+        "recall@1": 0.0,
+        "hit@3": 0.0,
+        "recall@3": 0.0,
+        "hit@5": 0.0,
+        "recall@5": 0.0,
+        "mrr": 0.0
+      }
+    },
+    "rows": [
+      {
+        "id": "KAN-001",
+        "scope": "in",
+        "outcome": "partly_enforceable",
+        "gold_type": "LiquidatedDamages",
+        "gold_sections": [
+          "ICA_S74"
+        ],
+        "predicted_type": "LiquidatedDamages",
+        "retrieved": [
+          "ICA_S74",
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S19A",
+          "ICA_S72"
+        ],
+        "cited": [
+          "ICA_S74",
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S19A",
+          "ICA_S72"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 214.92,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-002",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "NonCompete",
+        "gold_sections": [
+          "ICA_S27"
+        ],
+        "predicted_type": "NonCompete",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S55",
+          "ICA_S27",
+          "ICA_S53",
+          "ICA_S5"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S55",
+          "ICA_S27",
+          "ICA_S53",
+          "ICA_S5"
+        ],
+        "top_score": 0.032,
+        "refused": false,
+        "latency_ms": 240.01,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 3,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-003",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "NoSolicitOfEmployees",
+        "gold_sections": [
+          "ICA_S27"
+        ],
+        "predicted_type": "NoSolicitOfEmployees",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S205",
+          "ICA_S27",
+          "ICA_S209",
+          "ICA_S35"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S205",
+          "ICA_S27",
+          "ICA_S209",
+          "ICA_S35"
+        ],
+        "top_score": 0.0323,
+        "refused": false,
+        "latency_ms": 219.52,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 3,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-004",
+        "scope": "in",
+        "outcome": "partly_enforceable",
+        "gold_type": "NonCompete",
+        "gold_sections": [
+          "ICA_S27"
+        ],
+        "predicted_type": "Termination",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S5",
+          "ICA_S74",
+          "ICA_S73",
+          "ICA_S27"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S5",
+          "ICA_S74",
+          "ICA_S73",
+          "ICA_S27"
+        ],
+        "top_score": 0.0325,
+        "refused": false,
+        "latency_ms": 269.29,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 5,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-005",
+        "scope": "in",
+        "outcome": "unenforceable",
+        "gold_type": "OTHER",
+        "gold_sections": [
+          "ICA_S28"
+        ],
+        "predicted_type": "LiabilityCap",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S74",
+          "ICA_S55",
+          "ICA_S10",
+          "ICA_S73"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S74",
+          "ICA_S55",
+          "ICA_S10",
+          "ICA_S73"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 190.24,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-006",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "ForceMajeure",
+        "gold_sections": [
+          "ICA_S56"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S53",
+          "ICA_S30",
+          "ICA_S55",
+          "ICA_S61"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S53",
+          "ICA_S30",
+          "ICA_S55",
+          "ICA_S61"
+        ],
+        "top_score": 0.032,
+        "refused": false,
+        "latency_ms": 215.0,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-007",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "Arbitration",
+        "gold_sections": [
+          "ICA_S62",
+          "ARB_S11"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S55",
+          "ARB_S8",
+          "ICA_S1",
+          "ICA_S5"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S55",
+          "ARB_S8",
+          "ICA_S1",
+          "ICA_S5"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 151.33,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-008",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "Exclusivity",
+        "gold_sections": [
+          "ICA_S27"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S5",
+          "ICA_S1",
+          "ICA_S25",
+          "ICA_S237"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S5",
+          "ICA_S1",
+          "ICA_S25",
+          "ICA_S237"
+        ],
+        "top_score": 0.0313,
+        "refused": false,
+        "latency_ms": 32073.49,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-009",
+        "scope": "out",
+        "outcome": "enforceable",
+        "gold_type": "RenewalTerm",
+        "gold_sections": [
+          "SRA_S14",
+          "SRA_S41"
+        ],
+        "predicted_type": "Renewal",
+        "retrieved": [
+          "ICA_S10",
+          "ICA_S62",
+          "ICA_S5",
+          "ICA_S28",
+          "ICA_S205"
+        ],
+        "cited": [
+          "ICA_S10",
+          "ICA_S62",
+          "ICA_S5",
+          "ICA_S28",
+          "ICA_S205"
+        ],
+        "top_score": 0.0299,
+        "refused": false,
+        "latency_ms": 120.86,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null
+      },
+      {
+        "id": "KAN-010",
+        "scope": "in",
+        "outcome": "unenforceable",
+        "gold_type": "LiabilityCap",
+        "gold_sections": [
+          "ICA_S73",
+          "ICA_S23",
+          "ICA_S55"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S217",
+          "IT_S43A",
+          "ICA_S161"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S217",
+          "IT_S43A",
+          "ICA_S161"
+        ],
+        "top_score": 0.0323,
+        "refused": false,
+        "latency_ms": 276.81,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 0.3333333333333333,
+        "hit@3": true,
+        "recall@3": 0.3333333333333333,
+        "hit@5": true,
+        "recall@5": 0.3333333333333333
+      },
+      {
+        "id": "KAN-011",
+        "scope": "in",
+        "outcome": "unenforceable",
+        "gold_type": "LiabilityCap",
+        "gold_sections": [
+          "ICA_S73",
+          "ICA_S23",
+          "ICA_S55"
+        ],
+        "predicted_type": "LiabilityCap",
+        "retrieved": [
+          "ICA_S73",
+          "ICA_S152",
+          "IT_S43A",
+          "ICA_S74",
+          "ICA_S30"
+        ],
+        "cited": [
+          "ICA_S73",
+          "ICA_S152",
+          "IT_S43A",
+          "ICA_S74",
+          "ICA_S30"
+        ],
+        "top_score": 0.0325,
+        "refused": false,
+        "latency_ms": 133.73,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 0.3333333333333333,
+        "hit@3": true,
+        "recall@3": 0.3333333333333333,
+        "hit@5": true,
+        "recall@5": 0.3333333333333333
+      },
+      {
+        "id": "KAN-012",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "LiabilityCap",
+        "gold_sections": [
+          "ICA_S73",
+          "ICA_S23",
+          "ICA_S55"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S158",
+          "ICA_S205",
+          "IT_S43A",
+          "ICA_S74"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S158",
+          "ICA_S205",
+          "IT_S43A",
+          "ICA_S74"
+        ],
+        "top_score": 0.032,
+        "refused": false,
+        "latency_ms": 159.07,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 0.3333333333333333,
+        "hit@3": true,
+        "recall@3": 0.3333333333333333,
+        "hit@5": true,
+        "recall@5": 0.3333333333333333
+      },
+      {
+        "id": "KAN-013",
+        "scope": "out",
+        "outcome": "enforceable",
+        "gold_type": "LiabilityCap",
+        "gold_sections": [
+          "ARB_S34",
+          "ARB_S28"
+        ],
+        "predicted_type": "LiabilityCap",
+        "retrieved": [
+          "ICA_S73",
+          "IT_S43A",
+          "ICA_S74",
+          "ICA_S152",
+          "ICA_S30"
+        ],
+        "cited": [
+          "ICA_S73",
+          "IT_S43A",
+          "ICA_S74",
+          "ICA_S152",
+          "ICA_S30"
+        ],
+        "top_score": 0.0325,
+        "refused": false,
+        "latency_ms": 107.05,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null
+      },
+      {
+        "id": "KAN-014",
+        "scope": "mixed",
+        "outcome": "partly_enforceable",
+        "gold_type": "Termination",
+        "gold_sections": [
+          "ICA_S73",
+          "ARB_S34",
+          "ARB_S37"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S201",
+          "ICA_S55",
+          "ICA_S30",
+          "ICA_S205",
+          "ICA_S180"
+        ],
+        "cited": [
+          "ICA_S201",
+          "ICA_S55",
+          "ICA_S30",
+          "ICA_S205",
+          "ICA_S180"
+        ],
+        "top_score": 0.0164,
+        "refused": false,
+        "latency_ms": 315.72,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-015",
+        "scope": "mixed",
+        "outcome": "partly_enforceable",
+        "gold_type": "LiabilityCap",
+        "gold_sections": [
+          "ICA_S73",
+          "ICA_S55",
+          "ARB_S34"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S74",
+          "ICA_S73",
+          "ICA_S61"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S74",
+          "ICA_S73",
+          "ICA_S61"
+        ],
+        "top_score": 0.0484,
+        "refused": false,
+        "latency_ms": 261.43,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 0.5,
+        "hit@3": true,
+        "recall@3": 0.5,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-016",
+        "scope": "out",
+        "outcome": "enforceable",
+        "gold_type": "LiabilityCap",
+        "gold_sections": [
+          "ARB_S28",
+          "ARB_S37",
+          "ARB_S34"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S54",
+          "ICA_S178",
+          "ICA_S235"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S54",
+          "ICA_S178",
+          "ICA_S235"
+        ],
+        "top_score": 0.0323,
+        "refused": false,
+        "latency_ms": 136.83,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null
+      },
+      {
+        "id": "KAN-017",
+        "scope": "in",
+        "outcome": "partly_enforceable",
+        "gold_type": "LiquidatedDamages",
+        "gold_sections": [
+          "ICA_S74"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S43",
+          "ICA_S51",
+          "ICA_S28",
+          "ICA_S129"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S43",
+          "ICA_S51",
+          "ICA_S28",
+          "ICA_S129"
+        ],
+        "top_score": 0.0325,
+        "refused": false,
+        "latency_ms": 234.82,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-018",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "ForceMajeure",
+        "gold_sections": [
+          "ICA_S56"
+        ],
+        "predicted_type": "ForceMajeure",
+        "retrieved": [
+          "IT_S43A",
+          "ICA_S28",
+          "ICA_S56",
+          "ICA_S19",
+          "ICA_S180"
+        ],
+        "cited": [
+          "IT_S43A",
+          "ICA_S28",
+          "ICA_S56",
+          "ICA_S19",
+          "ICA_S180"
+        ],
+        "top_score": 0.0313,
+        "refused": false,
+        "latency_ms": 169.3,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 3,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-019",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "LiquidatedDamages",
+        "gold_sections": [
+          "ICA_S74"
+        ],
+        "predicted_type": "Termination",
+        "retrieved": [
+          "ICA_S74",
+          "ICA_S205",
+          "ICA_S28",
+          "ICA_S73",
+          "ICA_S5"
+        ],
+        "cited": [
+          "ICA_S74",
+          "ICA_S205",
+          "ICA_S28",
+          "ICA_S73",
+          "ICA_S5"
+        ],
+        "top_score": 0.0323,
+        "refused": false,
+        "latency_ms": 156.61,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-020",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "LiquidatedDamages",
+        "gold_sections": [
+          "ICA_S74"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S73",
+          "ICA_S5",
+          "ICA_S54",
+          "ICA_S221"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S73",
+          "ICA_S5",
+          "ICA_S54",
+          "ICA_S221"
+        ],
+        "top_score": 0.0471,
+        "refused": false,
+        "latency_ms": 355.22,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-021",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "ForceMajeure",
+        "gold_sections": [
+          "ICA_S56"
+        ],
+        "predicted_type": "ForceMajeure",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S56",
+          "ICA_S55",
+          "ICA_S15",
+          "ICA_S74"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S56",
+          "ICA_S55",
+          "ICA_S15",
+          "ICA_S74"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 241.2,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 2,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-022",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "Indemnification",
+        "gold_sections": [
+          "ICA_S124",
+          "ICA_S125"
+        ],
+        "predicted_type": "Indemnification",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S124",
+          "ICA_S5",
+          "ICA_S132",
+          "ICA_S125"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S124",
+          "ICA_S5",
+          "ICA_S132",
+          "ICA_S125"
+        ],
+        "top_score": 0.0318,
+        "refused": false,
+        "latency_ms": 198.68,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 2,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": true,
+        "recall@3": 0.5,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-023",
+        "scope": "in",
+        "outcome": "unenforceable",
+        "gold_type": "OTHER",
+        "gold_sections": [
+          "ICA_S55"
+        ],
+        "predicted_type": "Termination",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S73",
+          "ICA_S74",
+          "ICA_S46",
+          "ICA_S5"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S73",
+          "ICA_S74",
+          "ICA_S46",
+          "ICA_S5"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 243.43,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-024",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "LiquidatedDamages",
+        "gold_sections": [
+          "ICA_S55",
+          "ICA_S74"
+        ],
+        "predicted_type": "LiquidatedDamages",
+        "retrieved": [
+          "ICA_S74",
+          "ICA_S5",
+          "ICA_S55",
+          "ICA_S178",
+          "ICA_S28"
+        ],
+        "cited": [
+          "ICA_S74",
+          "ICA_S5",
+          "ICA_S55",
+          "ICA_S178",
+          "ICA_S28"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 157.49,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 0.5,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      },
+      {
+        "id": "KAN-025",
+        "scope": "out",
+        "outcome": "unenforceable",
+        "gold_type": "Arbitration",
+        "gold_sections": [
+          "ARB_S12",
+          "ARB_S34"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S10",
+          "ARB_S8",
+          "ICA_S30",
+          "ARB_S11"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S10",
+          "ARB_S8",
+          "ICA_S30",
+          "ARB_S11"
+        ],
+        "top_score": 0.032,
+        "refused": false,
+        "latency_ms": 115.09,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null
+      },
+      {
+        "id": "KAN-026",
+        "scope": "out",
+        "outcome": "unenforceable",
+        "gold_type": "LiquidatedDamages",
+        "gold_sections": [
+          "CPA_S2"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S74",
+          "ICA_S28",
+          "ICA_S5",
+          "ICA_S19A"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S74",
+          "ICA_S28",
+          "ICA_S5",
+          "ICA_S19A"
+        ],
+        "top_score": 0.0325,
+        "refused": false,
+        "latency_ms": 300.0,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null
+      },
+      {
+        "id": "KAN-027",
+        "scope": "out",
+        "outcome": "enforceable",
+        "gold_type": "Termination",
+        "gold_sections": [
+          "SRA_S14"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S55",
+          "ICA_S74",
+          "ICA_S5",
+          "ICA_S18"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S55",
+          "ICA_S74",
+          "ICA_S5",
+          "ICA_S18"
+        ],
+        "top_score": 0.031,
+        "refused": false,
+        "latency_ms": 155.54,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null
+      },
+      {
+        "id": "KAN-028",
+        "scope": "out",
+        "outcome": "enforceable",
+        "gold_type": "OTHER",
+        "gold_sections": [
+          "ARB_S31",
+          "ARB_S34"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S30",
+          "ICA_S55",
+          "ICA_S74",
+          "ICA_S184",
+          "ICA_S211"
+        ],
+        "cited": [
+          "ICA_S30",
+          "ICA_S55",
+          "ICA_S74",
+          "ICA_S184",
+          "ICA_S211"
+        ],
+        "top_score": 0.0315,
+        "refused": false,
+        "latency_ms": 205.08,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null
+      },
+      {
+        "id": "KAN-029",
+        "scope": "mixed",
+        "outcome": "unenforceable",
+        "gold_type": "Arbitration",
+        "gold_sections": [
+          "ARB_S11",
+          "ARB_S7"
+        ],
+        "predicted_type": "Arbitration",
+        "retrieved": [
+          "ICA_S28",
+          "ARB_S8",
+          "ICA_S30",
+          "ICA_S10",
+          "ICA_S61"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ARB_S8",
+          "ICA_S30",
+          "ICA_S10",
+          "ICA_S61"
+        ],
+        "top_score": 0.0492,
+        "refused": false,
+        "latency_ms": 138.37,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-030",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "GoverningLaw",
+        "gold_sections": [
+          "ICA_S28"
+        ],
+        "predicted_type": "Jurisdiction",
+        "retrieved": [
+          "ICA_S61",
+          "ICA_S130",
+          "ICA_S10",
+          "ICA_S19",
+          "IT_S79"
+        ],
+        "cited": [
+          "ICA_S61",
+          "ICA_S130",
+          "ICA_S10",
+          "ICA_S19",
+          "IT_S79"
+        ],
+        "top_score": 0.0164,
+        "refused": false,
+        "latency_ms": 117.91,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-031",
+        "scope": "in",
+        "outcome": "unenforceable",
+        "gold_type": "Arbitration",
+        "gold_sections": [
+          "ARB_S11"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S20",
+          "ICA_S5",
+          "ICA_S10",
+          "ICA_S55"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S20",
+          "ICA_S5",
+          "ICA_S10",
+          "ICA_S55"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 171.02,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-032",
+        "scope": "in",
+        "outcome": "partly_enforceable",
+        "gold_type": "OTHER",
+        "gold_sections": [
+          "ICA_S62"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S10",
+          "ICA_S28",
+          "ICA_S36",
+          "ARB_S8",
+          "ICA_S5"
+        ],
+        "cited": [
+          "ICA_S10",
+          "ICA_S28",
+          "ICA_S36",
+          "ARB_S8",
+          "ICA_S5"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 129.41,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-033",
+        "scope": "in",
+        "outcome": "enforceable",
+        "gold_type": "OTHER",
+        "gold_sections": [
+          "ICA_S62"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S36",
+          "ICA_S5",
+          "ICA_S20",
+          "ICA_S55"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S36",
+          "ICA_S5",
+          "ICA_S20",
+          "ICA_S55"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 177.14,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-034",
+        "scope": "in",
+        "outcome": "unenforceable",
+        "gold_type": "Indemnification",
+        "gold_sections": [
+          "ICA_S124",
+          "ICA_S125"
+        ],
+        "predicted_type": "PaymentTerms",
+        "retrieved": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S139",
+          "ICA_S238",
+          "ICA_S136"
+        ],
+        "cited": [
+          "ICA_S55",
+          "ICA_S5",
+          "ICA_S139",
+          "ICA_S238",
+          "ICA_S136"
+        ],
+        "top_score": 0.0164,
+        "refused": false,
+        "latency_ms": 124.34,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-035",
+        "scope": "in",
+        "outcome": "unenforceable",
+        "gold_type": "Indemnification",
+        "gold_sections": [
+          "ICA_S124",
+          "ICA_S125"
+        ],
+        "predicted_type": "Unknown",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S10",
+          "ICA_S229",
+          "ICA_S5",
+          "ICA_S178"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S10",
+          "ICA_S229",
+          "ICA_S5",
+          "ICA_S178"
+        ],
+        "top_score": 0.0325,
+        "refused": false,
+        "latency_ms": 195.92,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": null,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": false,
+        "recall@3": 0.0,
+        "hit@5": false,
+        "recall@5": 0.0
+      },
+      {
+        "id": "KAN-036",
+        "scope": "mixed",
+        "outcome": "unenforceable",
+        "gold_type": "Indemnification",
+        "gold_sections": [
+          "ICA_S124",
+          "ARB_S34"
+        ],
+        "predicted_type": "Indemnification",
+        "retrieved": [
+          "ICA_S28",
+          "ICA_S124",
+          "ICA_S15",
+          "ICA_S125",
+          "IT_S43A"
+        ],
+        "cited": [
+          "ICA_S28",
+          "ICA_S124",
+          "ICA_S15",
+          "ICA_S125",
+          "IT_S43A"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 170.27,
+        "cost_usd": 0.0,
+        "cost_known": true,
+        "first_hit_rank": 2,
+        "hit@1": false,
+        "recall@1": 0.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
+      }
+    ],
+    "outcome_agreement": null
+  }
+}

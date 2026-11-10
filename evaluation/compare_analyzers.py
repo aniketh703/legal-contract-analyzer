@@ -216,7 +216,8 @@ def cmd_run(args) -> int:
             "rows_skipped_invalid": len(load.error_ids),
             "metrics": metrics,
         }
-        fname = f"{analyzer.name}.json"
+        # ':' in a model tag (gemma4:e4b) makes Windows write an NTFS stream instead of a file
+        fname = "".join(c if c.isalnum() or c in "._-" else "_" for c in analyzer.name) + ".json"
         (out_dir / fname).write_text(json.dumps(report, indent=2), encoding="utf-8")
         results_by_analyzer[analyzer.name] = results
         reports[analyzer.name] = fname
@@ -518,7 +519,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--review-n", type=int, default=30, help="clauses to hand-review (each reviewed once per analyzer)")
     run.add_argument("--seed", type=int, default=0)
     run.add_argument("--no-embeddings", action="store_true")
-    run.add_argument("--llm-backend", choices=["vertex_openai", "genai", "fake"], default=None)
+    run.add_argument("--llm-backend", choices=["vertex_openai", "genai", "ollama", "fake"], default=None)
     run.add_argument("--llm-model", default=None)
     run.add_argument("--skip-invalid", action="store_true")
     run.add_argument("--limit", type=int, default=None)
