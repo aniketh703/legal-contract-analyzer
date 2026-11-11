@@ -264,10 +264,12 @@
     Always consult a qualified lawyer before signing or relying on any contract.
   </div>
 
+  {% if not public %}
   <div class="export-links">
     After an analysis: <a href="/report" target="_blank">Last HTML report</a>
     · <a href="/export/json">Download JSON</a>
   </div>
+  {% endif %}
 </div>
 
 <script>
@@ -340,14 +342,9 @@
   }
 
   function openReport(html) {
-    const reportUrl = new URL('/report', window.location.origin).toString();
-    const win = window.open(reportUrl, '_blank', 'noopener');
-
-    // Fallback for popup blockers or if /report is temporarily unavailable.
-    if (!win) {
-      const blob = new Blob([html], { type: 'text/html' });
-      window.open(URL.createObjectURL(blob), '_blank');
-    }
+    // Open this response itself: /report is the server's last analysis, which may be another visitor's.
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    if (!window.open(url, '_blank')) window.location.href = url;  // popup blocked
   }
 
   // File picker

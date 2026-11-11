@@ -44,6 +44,10 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB limit
 
 ALLOWED_EXTENSIONS = {".pdf", ".txt"}
 
+# On a public deploy the single shared report.html/analysis.json would show one visitor's contract to the next.
+PUBLIC = os.environ.get("LCA_PUBLIC", "0") == "1"
+ARTIFACT_DIR = None if PUBLIC else ROOT
+
 _EXECUTOR = ThreadPoolExecutor(max_workers=4)
 _TASKS: dict[str, dict] = {}
 
@@ -54,7 +58,7 @@ def _allowed(filename: str) -> bool:
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", public=PUBLIC)
 
 
 @app.route("/health")
@@ -85,7 +89,7 @@ def analyse():
             path=tmp_path,
             contract_name=file.filename,
             use_embeddings=True,
-            artifact_dir=ROOT,
+            artifact_dir=ARTIFACT_DIR,
         )
         if not clauses:
             if html == CONTRACT_GATE_MESSAGE or (
@@ -110,7 +114,7 @@ def _run_pipeline_async(task_id: str, file_path: str, filename: str):
             path=file_path,
             contract_name=filename,
             use_embeddings=True,
-            artifact_dir=ROOT,
+            artifact_dir=ARTIFACT_DIR,
             use_llm_summary=True,  # Optional P2 feature enabled here
         )
         if not clauses:
@@ -228,7 +232,7 @@ def demo():
         text=DEMO_CONTRACT,
         contract_name="Master Service Agreement (Demo)",
         use_embeddings=True,
-        artifact_dir=ROOT,
+        artifact_dir=ARTIFACT_DIR,
     )
     return Response(html, mimetype="text/html")
 
