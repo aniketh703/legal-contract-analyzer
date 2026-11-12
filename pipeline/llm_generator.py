@@ -178,11 +178,13 @@ def parse_output(text: str) -> dict:
         stmt, cits, quote = r.get("statement"), r.get("citations"), r.get("evidence_quote")
         if not isinstance(stmt, str) or not stmt.strip():
             raise OutputError(f'risks[{i}].statement must be a non-empty string')
-        if not isinstance(cits, list) or not cits or not all(isinstance(c, str) and c.strip() for c in cits):
-            raise OutputError(f'risks[{i}].citations must be a non-empty list of section ids')
-        if not isinstance(quote, str) or not quote.strip():
-            raise OutputError(f'risks[{i}].evidence_quote must be a non-empty string')
-        clean.append({"statement": stmt.strip(), "citations": [c.strip() for c in cits],
+        # An uncited or unquoted risk is well-formed but ungrounded: ground_risks drops and counts it,
+        # instead of one bad risk throwing away the whole answer (most of v2's invalid outputs on Gemma).
+        if not isinstance(cits, list) or not all(isinstance(c, str) for c in cits):
+            raise OutputError(f'risks[{i}].citations must be a list of section ids')
+        if not isinstance(quote, str):
+            raise OutputError(f'risks[{i}].evidence_quote must be a string')
+        clean.append({"statement": stmt.strip(), "citations": [c.strip() for c in cits if c.strip()],
                       "evidence_quote": quote.strip()})
     return {"status": "answered", "risk_level": obj["risk_level"], "enforceability": obj["enforceability"],
             "risks": clean, "recommended_action": action.strip()}

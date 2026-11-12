@@ -88,12 +88,21 @@ def test_parse_accepts_fenced_json():
     (answer([risk(["ICA_S27"], "x")], risk_level="severe"), "risk_level"),
     (answer([risk(["ICA_S27"], "x")], enforceability="void"), "enforceability"),
     (answer([]), "risks"),
-    (answer([risk([], "x")]), "citations"),
-    (answer([risk(["ICA_S27"], " ")]), "evidence_quote"),
+    (answer([risk("ICA_S27", "x")]), "citations"),
+    (answer([risk(["ICA_S27"], None)]), "evidence_quote"),
 ])
 def test_parse_rejects_malformed(bad, msg):
     with pytest.raises(OutputError, match=msg):
         parse_output(bad)
+
+
+def test_uncited_risk_is_dropped_not_the_whole_answer():
+    good = risk(["ICA_S27"], "is restrained from exercising a lawful profession, trade or business")
+    reply = answer([good, risk([], ""), risk(["ICA_S27"], " ")])
+    assert len(parse_output(reply)["risks"]) == 3
+    res = generate_clause_analysis(CLAUSE, "NonCompete", [S27, S73], FakeClient(responses=[reply]))
+    assert not res.refused and len(res.risks) == 1
+    assert res.checks["risks_dropped"] == 2 and res.checks["repair_attempts"] == 0
 
 
 # --- end to end with a scripted model ---------------------------------------

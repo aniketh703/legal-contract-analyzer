@@ -176,4 +176,5 @@ def test_ollama_backend_local_url_and_free():
     client.complete(MSGS)
     assert session.posts[0]["url"] == "http://localhost:11434/v1/chat/completions"
     assert session.posts[0]["json"]["model"] == "gemma4:e4b"
+    assert session.posts[0]["json"]["reasoning_effort"] == "none"
     assert cost_usd("gemma4:e4b", 1000, 1000) == 0.0

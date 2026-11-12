@@ -111,6 +111,7 @@ class VertexOpenAICompatClient:
     """Vertex AI OpenAI-compatible chat completions (managed open models such as Gemma 4)."""
 
     backend = "vertex_openai"
+    extra_body: dict = {}
 
     def __init__(self, project: str, location: str = "global", model: str = DEFAULT_MODELS["vertex_openai"],
                  timeout: float = 60.0, token_provider: Callable[[], str] | None = None, session=None):
@@ -145,6 +146,7 @@ class VertexOpenAICompatClient:
             "messages": _fold_system(messages) if "gemma" in self.model.lower() else messages,
             "temperature": 0,
             "max_tokens": max_tokens,
+            **self.extra_body,
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
@@ -172,6 +174,9 @@ class OllamaClient(VertexOpenAICompatClient):
     """Local Ollama server; same OpenAI-compatible chat API as Vertex, no auth, no cost."""
 
     backend = "ollama"
+    # Gemma 4 "thinks" by default and the hidden reasoning counts against max_tokens: on the gold
+    # set it used the whole 1024-token budget, leaving the JSON empty or cut off (finish=length).
+    extra_body = {"reasoning_effort": "none"}
 
     def __init__(self, model: str = DEFAULT_MODELS["ollama"], host: str = "http://localhost:11434",
                  timeout: float = 300.0, session=None):
