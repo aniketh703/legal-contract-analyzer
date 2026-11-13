@@ -224,3 +224,13 @@ def test_statute_map_sections_always_make_the_cut():
 
 def test_novation_maps_to_s62():
     assert _STATUTE_MAP["Novation"] == ["ICA_S62"] and _STATUTE_MAP["Jurisdiction"] == ["ICA_S28"]
+
+
+def test_statute_map_section_ranks_first_over_agreeing_noisy_lists():
+    # Dispute/legal-proceedings wording pulls ICA S.28 to rank 1 in both BM25 and FAISS; for a
+    # non-compete the curated map section (S.27) must still come first.
+    clause = {"clause_id": "r1", "clause_type": "NonCompete",
+              "clause_text": "No party shall be restricted from enforcing its rights by legal proceedings in the "
+                             "ordinary tribunals, and the parties agree the time limit to enforce rights is absolute."}
+    got = retrieve_statutes([clause], kb_dir=KB_DIR, top_k=5, cache={})[0]["retrieved_sections"]
+    assert got[0]["section_id"] == "ICA_S27" and got[0]["source"] == "statute_map"

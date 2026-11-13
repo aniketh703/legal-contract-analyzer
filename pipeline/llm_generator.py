@@ -112,7 +112,8 @@ def _dedup(items) -> list:
 # ---------------------------------------------------------------------------
 
 def retrieval_support(sections: list[dict]) -> dict:
-    top = float(sections[0].get("score", 0.0)) if sections else 0.0
+    # max, not [0]: the retriever puts statute-map sections first regardless of RRF score
+    top = max((float(s.get("score", 0.0)) for s in sections), default=0.0)
     statute_map = any(s.get("source") == "statute_map" for s in sections)
     agreement = top > _AGREEMENT_SCORE
     return {"statute_map": statute_map, "agreement": agreement, "top_score": top,

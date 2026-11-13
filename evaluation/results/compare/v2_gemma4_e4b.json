@@ -7,7 +7,7 @@
     "model": "gemma4:e4b"
   },
   "gold_path": "data\\eval\\kanoon_gold.csv",
-  "generated_at": "2026-11-13T02:51:22.932628+00:00",
+  "generated_at": "2026-11-13T04:21:06.300530+00:00",
   "rows_skipped_invalid": 0,
   "metrics": {
     "counts": {
@@ -18,33 +18,33 @@
     },
     "retrieval": {
       "n": 29,
-      "hit@1": 0.3793103448275862,
-      "recall@1": 0.27586206896551724,
-      "hit@3": 0.7586206896551724,
-      "recall@3": 0.6379310344827587,
+      "hit@1": 0.7586206896551724,
+      "recall@1": 0.6206896551724138,
+      "hit@3": 0.9310344827586207,
+      "recall@3": 0.8275862068965517,
       "hit@5": 0.9655172413793104,
       "recall@5": 0.8793103448275862,
-      "mrr": 0.5850574712643678
+      "mrr": 0.8229885057471263
     },
     "type_accuracy": 0.6774193548387096,
     "citations": {
-      "precision_vs_court": 0.5152777777777778,
-      "rows_without_citations": 7,
+      "precision_vs_court": 0.6893939393939394,
+      "rows_without_citations": 9,
       "unsupported_rate": 0.0,
       "rows_with_unsupported": 0.0
     },
     "refusal": {
       "refused_out_of_scope": 0.42857142857142855,
       "answered_out_of_scope": 0.5714285714285714,
-      "false_refusal_in_scope": 0.24
+      "false_refusal_in_scope": 0.28
     },
     "retrieval_confidence": {
-      "mean_top_score_in_scope": 0.03292800000000001,
-      "mean_top_score_out_of_scope": 0.03422857142857143
+      "mean_top_score_in_scope": 0.02774,
+      "mean_top_score_out_of_scope": 0.03227142857142857
     },
     "latency_ms": {
-      "p50": 40332.59844999884,
-      "p95": 61533.13732499964
+      "p50": 33752.66280000142,
+      "p95": 63055.9885749999
     },
     "cost_usd": {
       "total": 0.0,
@@ -57,45 +57,45 @@
       "invalid_output": 0,
       "llm_errors": 0,
       "refused_by_gate": 0,
-      "refused_by_model": 7,
+      "refused_by_model": 9,
       "refused_ungrounded": 3,
-      "risks_total": 94,
-      "risks_dropped": 30,
-      "citations_total": 88,
+      "risks_total": 79,
+      "risks_dropped": 27,
+      "citations_total": 75,
       "citations_unsupported": 0,
-      "quotes_ungrounded": 30,
-      "quotes_too_long": 64
+      "quotes_ungrounded": 27,
+      "quotes_too_long": 58
     },
     "by_outcome": {
       "enforceable": {
         "n": 14,
-        "hit@1": 0.35714285714285715,
-        "recall@1": 0.2738095238095238,
-        "hit@3": 0.8571428571428571,
-        "recall@3": 0.7738095238095238,
+        "hit@1": 0.9285714285714286,
+        "recall@1": 0.8095238095238094,
+        "hit@3": 1.0,
+        "recall@3": 0.9166666666666666,
         "hit@5": 1.0,
         "recall@5": 0.9166666666666666,
-        "mrr": 0.5916666666666667
+        "mrr": 0.9523809523809524
       },
       "partly_enforceable": {
         "n": 6,
-        "hit@1": 0.3333333333333333,
-        "recall@1": 0.25,
-        "hit@3": 0.6666666666666666,
-        "recall@3": 0.5833333333333334,
+        "hit@1": 0.8333333333333334,
+        "recall@1": 0.75,
+        "hit@3": 0.8333333333333334,
+        "recall@3": 0.75,
         "hit@5": 1.0,
         "recall@5": 1.0,
-        "mrr": 0.5750000000000001
+        "mrr": 0.8666666666666667
       },
       "unenforceable": {
         "n": 9,
         "hit@1": 0.4444444444444444,
-        "recall@1": 0.2962962962962963,
-        "hit@3": 0.6666666666666666,
-        "recall@3": 0.4629629629629629,
+        "recall@1": 0.24074074074074073,
+        "hit@3": 0.8888888888888888,
+        "recall@3": 0.7407407407407407,
         "hit@5": 0.8888888888888888,
         "recall@5": 0.7407407407407407,
-        "mrr": 0.5814814814814815
+        "mrr": 0.5925925925925927
       }
     },
     "by_gold_type": {
@@ -103,31 +103,31 @@
         "n": 3,
         "hit@1": 0.0,
         "recall@1": 0.0,
-        "hit@3": 0.0,
-        "recall@3": 0.0,
+        "hit@3": 1.0,
+        "recall@3": 0.8333333333333334,
         "hit@5": 1.0,
         "recall@5": 0.8333333333333334,
-        "mrr": 0.20000000000000004
+        "mrr": 0.3333333333333333
       },
       "Exclusivity": {
         "n": 1,
-        "hit@1": 0.0,
-        "recall@1": 0.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
         "hit@3": 1.0,
         "recall@3": 1.0,
         "hit@5": 1.0,
         "recall@5": 1.0,
-        "mrr": 0.5
+        "mrr": 1.0
       },
       "ForceMajeure": {
         "n": 3,
-        "hit@1": 0.0,
-        "recall@1": 0.0,
-        "hit@3": 0.6666666666666666,
-        "recall@3": 0.6666666666666666,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
         "hit@5": 1.0,
         "recall@5": 1.0,
-        "mrr": 0.3611111111111111
+        "mrr": 1.0
       },
       "GoverningLaw": {
         "n": 1,
@@ -141,13 +141,13 @@
       },
       "Indemnification": {
         "n": 4,
-        "hit@1": 0.0,
-        "recall@1": 0.0,
+        "hit@1": 0.75,
+        "recall@1": 0.5,
         "hit@3": 0.75,
-        "recall@3": 0.5,
+        "recall@3": 0.75,
         "hit@5": 0.75,
         "recall@5": 0.75,
-        "mrr": 0.3333333333333333
+        "mrr": 0.75
       },
       "LiabilityCap": {
         "n": 4,
@@ -161,53 +161,53 @@
       },
       "LiquidatedDamages": {
         "n": 5,
-        "hit@1": 0.8,
-        "recall@1": 0.7,
+        "hit@1": 1.0,
+        "recall@1": 0.9,
         "hit@3": 1.0,
         "recall@3": 1.0,
         "hit@5": 1.0,
         "recall@5": 1.0,
-        "mrr": 0.9
+        "mrr": 1.0
       },
       "NoSolicitOfEmployees": {
         "n": 1,
-        "hit@1": 0.0,
-        "recall@1": 0.0,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
         "hit@3": 1.0,
         "recall@3": 1.0,
         "hit@5": 1.0,
         "recall@5": 1.0,
-        "mrr": 0.3333333333333333
+        "mrr": 1.0
       },
       "NonCompete": {
         "n": 2,
-        "hit@1": 0.0,
-        "recall@1": 0.0,
+        "hit@1": 0.5,
+        "recall@1": 0.5,
         "hit@3": 0.5,
         "recall@3": 0.5,
         "hit@5": 1.0,
         "recall@5": 1.0,
-        "mrr": 0.26666666666666666
+        "mrr": 0.6
       },
       "OTHER": {
         "n": 4,
         "hit@1": 0.5,
         "recall@1": 0.5,
-        "hit@3": 0.75,
-        "recall@3": 0.75,
-        "hit@5": 1.0,
-        "recall@5": 1.0,
-        "mrr": 0.6458333333333334
-      },
-      "Termination": {
-        "n": 1,
-        "hit@1": 0.0,
-        "recall@1": 0.0,
         "hit@3": 1.0,
         "recall@3": 1.0,
         "hit@5": 1.0,
         "recall@5": 1.0,
-        "mrr": 0.5
+        "mrr": 0.6666666666666666
+      },
+      "Termination": {
+        "n": 1,
+        "hit@1": 1.0,
+        "recall@1": 1.0,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 1.0
       }
     },
     "rows": [
@@ -233,7 +233,7 @@
         ],
         "top_score": 0.0328,
         "refused": false,
-        "latency_ms": 66309.82,
+        "latency_ms": 82069.87,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -254,24 +254,23 @@
         ],
         "predicted_type": "NonCompete",
         "retrieved": [
+          "ICA_S27",
           "ICA_S28",
           "ICA_S55",
-          "ICA_S27",
           "ICA_S53",
           "ICA_S5"
         ],
         "cited": [
-          "ICA_S27",
-          "ICA_S28"
+          "ICA_S27"
         ],
-        "top_score": 0.032,
+        "top_score": 0.0315,
         "refused": false,
-        "latency_ms": 42458.75,
+        "latency_ms": 40522.56,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 3,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -287,23 +286,23 @@
         ],
         "predicted_type": "NoSolicitOfEmployees",
         "retrieved": [
+          "ICA_S27",
           "ICA_S28",
           "ICA_S205",
-          "ICA_S27",
           "ICA_S209",
           "ICA_S35"
         ],
         "cited": [
           "ICA_S27"
         ],
-        "top_score": 0.0323,
+        "top_score": 0.0164,
         "refused": false,
-        "latency_ms": 27066.07,
+        "latency_ms": 29265.32,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 3,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -319,18 +318,18 @@
         ],
         "predicted_type": "Termination",
         "retrieved": [
-          "ICA_S28",
-          "ICA_S5",
           "ICA_S74",
           "ICA_S73",
+          "ICA_S28",
+          "ICA_S5",
           "ICA_S27"
         ],
         "cited": [
           "ICA_S27"
         ],
-        "top_score": 0.0325,
+        "top_score": 0.0318,
         "refused": false,
-        "latency_ms": 53172.72,
+        "latency_ms": 42086.14,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 5,
@@ -351,23 +350,23 @@
         ],
         "predicted_type": "LiabilityCap",
         "retrieved": [
-          "ICA_S28",
           "ICA_S74",
+          "ICA_S73",
+          "ICA_S28",
           "ICA_S55",
-          "ICA_S10",
-          "ICA_S73"
+          "ICA_S10"
         ],
         "cited": [
           "ICA_S28"
         ],
-        "top_score": 0.0328,
+        "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 33954.93,
+        "latency_ms": 33365.76,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 1,
-        "hit@1": true,
-        "recall@1": 1.0,
+        "first_hit_rank": 3,
+        "hit@1": false,
+        "recall@1": 0.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -383,27 +382,26 @@
         ],
         "predicted_type": "ForceMajeure",
         "retrieved": [
+          "ICA_S56",
           "ICA_S28",
           "ICA_S53",
           "ICA_S30",
-          "ICA_S56",
           "ICA_S55"
         ],
         "cited": [
-          "ICA_S53",
           "ICA_S56",
           "ICA_S55"
         ],
-        "top_score": 0.032,
+        "top_score": 0.0164,
         "refused": false,
-        "latency_ms": 56880.59,
+        "latency_ms": 52787.71,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 4,
-        "hit@1": false,
-        "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
+        "hit@3": true,
+        "recall@3": 1.0,
         "hit@5": true,
         "recall@5": 1.0
       },
@@ -420,23 +418,23 @@
         "retrieved": [
           "ICA_S28",
           "ARB_S8",
+          "ARB_S11",
           "ICA_S10",
-          "ICA_S55",
-          "ARB_S11"
+          "ICA_S55"
         ],
         "cited": [
           "ICA_S28"
         ],
         "top_score": 0.0492,
         "refused": false,
-        "latency_ms": 23960.6,
+        "latency_ms": 26115.42,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 5,
+        "first_hit_rank": 3,
         "hit@1": false,
         "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
+        "hit@3": true,
+        "recall@3": 0.5,
         "hit@5": true,
         "recall@5": 0.5
       },
@@ -450,8 +448,8 @@
         ],
         "predicted_type": "Exclusivity",
         "retrieved": [
-          "ICA_S28",
           "ICA_S27",
+          "ICA_S28",
           "ICA_S5",
           "ICA_S1",
           "ICA_S25"
@@ -459,14 +457,14 @@
         "cited": [
           "ICA_S27"
         ],
-        "top_score": 0.0313,
+        "top_score": 0.0164,
         "refused": false,
-        "latency_ms": 42201.42,
+        "latency_ms": 32074.61,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 2,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -483,16 +481,16 @@
         ],
         "predicted_type": "Renewal",
         "retrieved": [
-          "ICA_S10",
           "ICA_S62",
+          "ICA_S10",
           "ICA_S5",
           "ICA_S28",
           "ICA_S205"
         ],
         "cited": [],
-        "top_score": 0.0299,
+        "top_score": 0.0164,
         "refused": true,
-        "latency_ms": 14030.13,
+        "latency_ms": 13351.6,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -520,7 +518,7 @@
         ],
         "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 41151.79,
+        "latency_ms": 41580.71,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -544,18 +542,17 @@
         "predicted_type": "LiabilityCap",
         "retrieved": [
           "ICA_S73",
+          "ICA_S74",
           "ICA_S152",
           "IT_S43A",
-          "ICA_S74",
           "ICA_S30"
         ],
         "cited": [
-          "ICA_S73",
-          "ICA_S152"
+          "ICA_S73"
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 39513.41,
+        "latency_ms": 44687.83,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -587,7 +584,7 @@
         "cited": [],
         "top_score": 0.032,
         "refused": true,
-        "latency_ms": 16571.15,
+        "latency_ms": 16201.77,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -610,8 +607,8 @@
         "predicted_type": "LiabilityCap",
         "retrieved": [
           "ICA_S73",
-          "IT_S43A",
           "ICA_S74",
+          "IT_S43A",
           "ICA_S152",
           "ICA_S30"
         ],
@@ -620,7 +617,7 @@
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 28220.94,
+        "latency_ms": 28355.12,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -637,26 +634,25 @@
         ],
         "predicted_type": "Termination",
         "retrieved": [
-          "ICA_S55",
           "ICA_S73",
-          "ICA_S201",
           "ICA_S74",
+          "ICA_S55",
+          "ICA_S201",
           "ICA_S30"
         ],
         "cited": [
-          "ICA_S201",
-          "ICA_S55",
           "ICA_S73",
-          "ICA_S74"
+          "ICA_S55",
+          "ICA_S201"
         ],
-        "top_score": 0.0313,
+        "top_score": 0.0307,
         "refused": false,
-        "latency_ms": 64014.8,
+        "latency_ms": 54291.31,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 2,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -683,7 +679,7 @@
         "cited": [],
         "top_score": 0.0484,
         "refused": true,
-        "latency_ms": 17510.84,
+        "latency_ms": 17364.58,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -715,7 +711,7 @@
         "cited": [],
         "top_score": 0.0323,
         "refused": true,
-        "latency_ms": 14175.91,
+        "latency_ms": 14213.18,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -730,25 +726,24 @@
         ],
         "predicted_type": "LiquidatedDamages",
         "retrieved": [
-          "ICA_S43",
           "ICA_S74",
+          "ICA_S43",
           "ICA_S51",
           "ICA_S28",
           "ICA_S55"
         ],
         "cited": [
           "ICA_S74",
-          "ICA_S55",
-          "ICA_S28"
+          "ICA_S55"
         ],
-        "top_score": 0.031,
+        "top_score": 0.0309,
         "refused": true,
-        "latency_ms": 55457.5,
+        "latency_ms": 57696.28,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 2,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -764,21 +759,21 @@
         ],
         "predicted_type": "ForceMajeure",
         "retrieved": [
+          "ICA_S56",
           "IT_S43A",
           "ICA_S28",
-          "ICA_S56",
           "ICA_S19",
           "ICA_S180"
         ],
         "cited": [],
-        "top_score": 0.0313,
+        "top_score": 0.0164,
         "refused": true,
-        "latency_ms": 14560.31,
+        "latency_ms": 15371.91,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 3,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -795,20 +790,17 @@
         "predicted_type": "Termination",
         "retrieved": [
           "ICA_S74",
+          "ICA_S73",
           "ICA_S205",
           "ICA_S28",
-          "ICA_S73",
           "ICA_S5"
         ],
         "cited": [
-          "ICA_S74",
-          "ICA_S73",
-          "ICA_S28",
-          "ICA_S205"
+          "ICA_S74"
         ],
         "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 49905.89,
+        "latency_ms": 31350.32,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -842,7 +834,7 @@
         ],
         "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 60705.92,
+        "latency_ms": 62480.34,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -863,21 +855,21 @@
         ],
         "predicted_type": "ForceMajeure",
         "retrieved": [
-          "ICA_S28",
           "ICA_S56",
+          "ICA_S28",
           "ICA_S55",
           "ICA_S15",
           "ICA_S74"
         ],
         "cited": [],
-        "top_score": 0.0328,
+        "top_score": 0.032,
         "refused": true,
-        "latency_ms": 17977.25,
+        "latency_ms": 16865.7,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 2,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -894,27 +886,27 @@
         ],
         "predicted_type": "Indemnification",
         "retrieved": [
-          "ICA_S28",
-          "ICA_S124",
-          "ICA_S5",
-          "ICA_S132",
-          "ICA_S125"
-        ],
-        "cited": [
           "ICA_S124",
           "ICA_S125",
-          "ICA_S28"
+          "ICA_S28",
+          "ICA_S5",
+          "ICA_S132"
         ],
-        "top_score": 0.0318,
+        "cited": [
+          "ICA_S28",
+          "ICA_S124",
+          "ICA_S125"
+        ],
+        "top_score": 0.0164,
         "refused": false,
-        "latency_ms": 45388.77,
+        "latency_ms": 47812.06,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 2,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 0.5,
         "hit@3": true,
-        "recall@3": 0.5,
+        "recall@3": 1.0,
         "hit@5": true,
         "recall@5": 1.0
       },
@@ -928,9 +920,9 @@
         ],
         "predicted_type": "Termination",
         "retrieved": [
-          "ICA_S55",
           "ICA_S73",
           "ICA_S74",
+          "ICA_S55",
           "ICA_S46",
           "ICA_S5"
         ],
@@ -939,14 +931,14 @@
           "ICA_S73",
           "ICA_S74"
         ],
-        "top_score": 0.0328,
+        "top_score": 0.0313,
         "refused": false,
-        "latency_ms": 57797.01,
+        "latency_ms": 61691.27,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 1,
-        "hit@1": true,
-        "recall@1": 1.0,
+        "first_hit_rank": 3,
+        "hit@1": false,
+        "recall@1": 0.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -974,7 +966,7 @@
         ],
         "top_score": 0.0328,
         "refused": true,
-        "latency_ms": 32856.92,
+        "latency_ms": 34139.57,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -1008,7 +1000,7 @@
         ],
         "top_score": 0.0484,
         "refused": false,
-        "latency_ms": 23880.19,
+        "latency_ms": 24425.28,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1035,7 +1027,7 @@
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 54122.44,
+        "latency_ms": 59907.88,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1063,7 +1055,7 @@
         ],
         "top_score": 0.0325,
         "refused": true,
-        "latency_ms": 44482.59,
+        "latency_ms": 45820.73,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1079,8 +1071,8 @@
         ],
         "predicted_type": "PaymentTerms",
         "retrieved": [
-          "ICA_S30",
           "ICA_S55",
+          "ICA_S30",
           "ICA_S74",
           "ICA_S184",
           "ICA_S211"
@@ -1088,9 +1080,9 @@
         "cited": [
           "ICA_S74"
         ],
-        "top_score": 0.0315,
+        "top_score": 0.0313,
         "refused": false,
-        "latency_ms": 20929.6,
+        "latency_ms": 23265.59,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1108,23 +1100,23 @@
         "retrieved": [
           "ICA_S28",
           "ARB_S8",
+          "ARB_S11",
           "ICA_S30",
-          "ICA_S10",
-          "ARB_S11"
+          "ICA_S10"
         ],
         "cited": [
-          "ICA_S10"
+          "ICA_S28"
         ],
         "top_score": 0.0492,
         "refused": false,
-        "latency_ms": 20759.4,
+        "latency_ms": 21939.14,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 5,
+        "first_hit_rank": 3,
         "hit@1": false,
         "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
+        "hit@3": true,
+        "recall@3": 1.0,
         "hit@5": true,
         "recall@5": 1.0
       },
@@ -1149,7 +1141,7 @@
         ],
         "top_score": 0.0307,
         "refused": false,
-        "latency_ms": 33694.11,
+        "latency_ms": 34770.84,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -1172,25 +1164,24 @@
         "retrieved": [
           "ICA_S28",
           "ARB_S8",
+          "ARB_S11",
           "ICA_S20",
-          "ICA_S5",
-          "ARB_S11"
+          "ICA_S5"
         ],
         "cited": [
           "ICA_S28",
-          "ARB_S8",
           "ARB_S11"
         ],
         "top_score": 0.0492,
         "refused": false,
-        "latency_ms": 42024.5,
+        "latency_ms": 45516.19,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 5,
+        "first_hit_rank": 3,
         "hit@1": false,
         "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
+        "hit@3": true,
+        "recall@3": 1.0,
         "hit@5": true,
         "recall@5": 1.0
       },
@@ -1204,25 +1195,23 @@
         ],
         "predicted_type": "Novation",
         "retrieved": [
+          "ICA_S62",
           "ICA_S10",
           "ICA_S28",
           "ICA_S36",
-          "ICA_S62",
           "ARB_S8"
         ],
-        "cited": [
-          "ICA_S10"
-        ],
-        "top_score": 0.0328,
-        "refused": false,
-        "latency_ms": 20663.39,
+        "cited": [],
+        "top_score": 0.0164,
+        "refused": true,
+        "latency_ms": 13896.26,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 4,
-        "hit@1": false,
-        "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
+        "hit@3": true,
+        "recall@3": 1.0,
         "hit@5": true,
         "recall@5": 1.0
       },
@@ -1236,25 +1225,23 @@
         ],
         "predicted_type": "Novation",
         "retrieved": [
+          "ICA_S62",
           "ICA_S28",
           "ICA_S36",
-          "ICA_S62",
           "ICA_S5",
           "ICA_S20"
         ],
         "cited": [
-          "ICA_S62",
-          "ICA_S28",
-          "ICA_S20"
+          "ICA_S62"
         ],
-        "top_score": 0.0328,
+        "top_score": 0.0164,
         "refused": false,
-        "latency_ms": 48093.31,
+        "latency_ms": 38463.39,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 3,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -1280,7 +1267,7 @@
         "cited": [],
         "top_score": 0.0164,
         "refused": true,
-        "latency_ms": 14564.94,
+        "latency_ms": 15043.59,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null,
@@ -1302,11 +1289,11 @@
         ],
         "predicted_type": "Indemnification",
         "retrieved": [
+          "ICA_S124",
+          "ICA_S125",
           "ICA_S28",
           "ICA_S10",
-          "ICA_S124",
-          "ICA_S229",
-          "ICA_S125"
+          "ICA_S229"
         ],
         "cited": [
           "ICA_S124",
@@ -1314,16 +1301,16 @@
           "ICA_S10",
           "ICA_S125"
         ],
-        "top_score": 0.0325,
+        "top_score": 0.0164,
         "refused": false,
-        "latency_ms": 56069.23,
+        "latency_ms": 64782.92,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 3,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 0.5,
         "hit@3": true,
-        "recall@3": 0.5,
+        "recall@3": 1.0,
         "hit@5": true,
         "recall@5": 1.0
       },
@@ -1338,27 +1325,21 @@
         ],
         "predicted_type": "Indemnification",
         "retrieved": [
-          "ICA_S28",
           "ICA_S124",
-          "ICA_S15",
           "ICA_S125",
+          "ICA_S28",
+          "ICA_S15",
           "IT_S43A"
         ],
-        "cited": [
-          "ICA_S124",
-          "ICA_S125",
-          "ICA_S28",
-          "IT_S43A",
-          "ICA_S15"
-        ],
-        "top_score": 0.0328,
-        "refused": false,
-        "latency_ms": 56167.67,
+        "cited": [],
+        "top_score": 0.0313,
+        "refused": true,
+        "latency_ms": 12221.98,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": 2,
-        "hit@1": false,
-        "recall@1": 0.0,
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
         "hit@3": true,
         "recall@3": 1.0,
         "hit@5": true,
@@ -1366,10 +1347,10 @@
       }
     ],
     "outcome_agreement": {
-      "answered": 26,
-      "unclear": 6,
-      "agreement_when_decided": 0.4,
-      "n_decided": 20
+      "answered": 24,
+      "unclear": 7,
+      "agreement_when_decided": 0.4117647058823529,
+      "n_decided": 17
     }
   }
 }

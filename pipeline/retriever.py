@@ -266,7 +266,9 @@ def _retrieve_for_clause(
     guaranteed = guaranteed[:top_k]
     others = [sid for sid, _ in merged if sid not in guaranteed]
     chosen = set(guaranteed) | set(others[: top_k - len(guaranteed)])
-    merged = [(sid, s) for sid, s in merged if sid in chosen]
+    # Map sections also rank first: long sections (ICA S.28, ~5x the median length) top FAISS and BM25
+    # for unrelated clauses, and two agreeing noisy lists outscore the curated map in RRF.
+    merged = sorted(((sid, s) for sid, s in merged if sid in chosen), key=lambda m: m[0] not in guaranteed)
 
     # Build result objects
     results = []
