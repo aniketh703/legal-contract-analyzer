@@ -191,3 +191,15 @@ class TestClassifyClauses:
             result = _keyword_classify(f"This agreement clause {ctype.lower()} shall apply.")
             # Just check RISK map is internally consistent (no KeyError)
             assert expected_risk in {"HIGH", "MEDIUM", "LOW"}
+
+
+def test_parties_in_body_is_not_a_structural_heading():
+    text = ("Neither party shall be liable for delay caused by force majeure, and the parties shall "
+            "resume performance once the event ends.")
+    out = classify_clauses([{"clause_id": "f", "clause_text": text, "heading": ""}], use_embeddings=False)[0]
+    assert out["method"] != "structural" and out["clause_type"] == "ForceMajeure"
+
+
+def test_liquidated_damages_beats_payment_wording():
+    text = "If the Supplier delays delivery, the Supplier shall pay liquidated damages at 0.5% per week."
+    assert _keyword_classify(text)[0] == "LiquidatedDamages"

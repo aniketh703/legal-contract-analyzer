@@ -211,3 +211,12 @@ class TestKbCacheAndFallback:
         sections = enriched[0]["retrieved_sections"]
         assert len(sections) >= 1
         assert any(s["section_id"] == "ICA_S27" for s in sections)
+
+
+def test_statute_map_sections_always_make_the_cut():
+    # BM25 strongly prefers payment sections here; the Arbitration map's three sections must still all
+    # be returned (before the fix ARB_S11 at map rank 3 lost to BM25's rank-1 section).
+    clause = {"clause_id": "g1", "clause_type": "Arbitration",
+              "clause_text": "Payment of the price and interest on delayed payment shall be made by the debtor."}
+    got = retrieve_statutes([clause], kb_dir=KB_DIR, top_k=3, cache={})[0]["retrieved_sections"]
+    assert {s["section_id"] for s in got} == {"ICA_S28", "ARB_S8", "ARB_S11"}

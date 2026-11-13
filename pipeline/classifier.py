@@ -204,6 +204,13 @@ _RULES: list[tuple[str, list[str], list[str], list[str]]] = [
         [],
     ),
     (
+        # Before PaymentTerms: ties go to the earlier rule, and LD clauses always say "shall pay".
+        "LiquidatedDamages",
+        [r"\bliquidated damages\b", r"\bgenuine pre.?estimate\b", r"\bagreed damages\b"],
+        [],
+        [],
+    ),
+    (
         "PaymentTerms",
         [
             r"\bpayment\b",
@@ -323,8 +330,9 @@ def _keyword_classify(text: str) -> tuple[str, float] | None:
 
 def _is_structural_clause(text: str, heading: str = "") -> bool:
     """Return True for boilerplate sections that should not be forced into a substantive risk label."""
-    haystack = f"{heading} {text}".lower()
-    return any(re.search(pattern, haystack) for pattern in _STRUCTURAL_HEADING_PATTERNS)
+    # Heading only: "parties"/"execution" occur in most clause bodies, which sent 7 of 29 court-ruled
+    # clauses (force majeure, arbitration, indemnity) to Unknown.
+    return any(re.search(pattern, heading.lower()) for pattern in _STRUCTURAL_HEADING_PATTERNS)
 
 
 def _supports_clause_type(clause_type: str, text: str, heading: str = "") -> bool:
