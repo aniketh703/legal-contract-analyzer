@@ -60,6 +60,7 @@ _STATUTE_MAP: dict[str, list[str]] = {
     "GoverningLaw":    [],
     "Jurisdiction":    ["ICA_S28"],   # S.28 governs ouster / exclusive-jurisdiction clauses
     "Renewal":         ["ICA_S62"],
+    "Novation":        ["ICA_S62"],   # entire-agreement / supersession clauses substitute or rescind prior contracts
     "DPDP":            ["IT_S43A", "IT_S79"],
     "GST":             ["ICA_S10"],
     "SpecificPerformance": ["ICA_S73"],

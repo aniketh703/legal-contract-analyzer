@@ -220,3 +220,7 @@ def test_statute_map_sections_always_make_the_cut():
               "clause_text": "Payment of the price and interest on delayed payment shall be made by the debtor."}
     got = retrieve_statutes([clause], kb_dir=KB_DIR, top_k=3, cache={})[0]["retrieved_sections"]
     assert {s["section_id"] for s in got} == {"ICA_S28", "ARB_S8", "ARB_S11"}
+
+
+def test_novation_maps_to_s62():
+    assert _STATUTE_MAP["Novation"] == ["ICA_S62"] and _STATUTE_MAP["Jurisdiction"] == ["ICA_S28"]

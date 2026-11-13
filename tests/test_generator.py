@@ -75,7 +75,7 @@ class TestBuildExplanation:
     def test_all_types_produce_explanation(self):
         types = ["Termination","Arbitration","Confidentiality","Indemnification",
                  "NonCompete","ForceMajeure","IPAssignment","LiabilityCap",
-                 "Jurisdiction","PaymentTerms","GoverningLaw","Renewal"]
+                 "Jurisdiction","PaymentTerms","GoverningLaw","Renewal","Novation"]
         for t in types:
             result = _build_explanation(t, [])
             assert isinstance(result, str) and len(result) > 20, f"Empty explanation for {t}"

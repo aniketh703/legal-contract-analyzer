@@ -7,7 +7,7 @@
     "model": "gemma4:e4b"
   },
   "gold_path": "data\\eval\\kanoon_gold.csv",
-  "generated_at": "2026-11-13T00:13:11.656247+00:00",
+  "generated_at": "2026-11-13T02:51:22.932628+00:00",
   "rows_skipped_invalid": 0,
   "metrics": {
     "counts": {
@@ -18,33 +18,33 @@
     },
     "retrieval": {
       "n": 29,
-      "hit@1": 0.3448275862068966,
-      "recall@1": 0.2413793103448276,
-      "hit@3": 0.6206896551724138,
-      "recall@3": 0.5,
-      "hit@5": 0.7586206896551724,
-      "recall@5": 0.6896551724137931,
-      "mrr": 0.4890804597701149
+      "hit@1": 0.3793103448275862,
+      "recall@1": 0.27586206896551724,
+      "hit@3": 0.7586206896551724,
+      "recall@3": 0.6379310344827587,
+      "hit@5": 0.9655172413793104,
+      "recall@5": 0.8793103448275862,
+      "mrr": 0.5850574712643678
     },
-    "type_accuracy": 0.5483870967741935,
+    "type_accuracy": 0.6774193548387096,
     "citations": {
-      "precision_vs_court": 0.49761904761904757,
-      "rows_without_citations": 10,
+      "precision_vs_court": 0.5152777777777778,
+      "rows_without_citations": 7,
       "unsupported_rate": 0.0,
       "rows_with_unsupported": 0.0
     },
     "refusal": {
       "refused_out_of_scope": 0.42857142857142855,
       "answered_out_of_scope": 0.5714285714285714,
-      "false_refusal_in_scope": 0.32
+      "false_refusal_in_scope": 0.24
     },
     "retrieval_confidence": {
-      "mean_top_score_in_scope": 0.03346800000000001,
+      "mean_top_score_in_scope": 0.03292800000000001,
       "mean_top_score_out_of_scope": 0.03422857142857143
     },
     "latency_ms": {
-      "p50": 33842.158200000544,
-      "p95": 59232.087825000235
+      "p50": 40332.59844999884,
+      "p95": 61533.13732499964
     },
     "cost_usd": {
       "total": 0.0,
@@ -52,40 +52,40 @@
       "rows_unknown": 0
     },
     "checks": {
-      "llm_calls": 35,
+      "llm_calls": 36,
       "repair_attempts": 0,
       "invalid_output": 0,
       "llm_errors": 0,
-      "refused_by_gate": 1,
-      "refused_by_model": 9,
+      "refused_by_gate": 0,
+      "refused_by_model": 7,
       "refused_ungrounded": 3,
-      "risks_total": 79,
-      "risks_dropped": 23,
-      "citations_total": 75,
+      "risks_total": 94,
+      "risks_dropped": 30,
+      "citations_total": 88,
       "citations_unsupported": 0,
-      "quotes_ungrounded": 23,
-      "quotes_too_long": 54
+      "quotes_ungrounded": 30,
+      "quotes_too_long": 64
     },
     "by_outcome": {
       "enforceable": {
         "n": 14,
-        "hit@1": 0.2857142857142857,
-        "recall@1": 0.20238095238095236,
-        "hit@3": 0.6428571428571429,
-        "recall@3": 0.5595238095238095,
-        "hit@5": 0.7142857142857143,
-        "recall@5": 0.6666666666666667,
-        "mrr": 0.44642857142857145
+        "hit@1": 0.35714285714285715,
+        "recall@1": 0.2738095238095238,
+        "hit@3": 0.8571428571428571,
+        "recall@3": 0.7738095238095238,
+        "hit@5": 1.0,
+        "recall@5": 0.9166666666666666,
+        "mrr": 0.5916666666666667
       },
       "partly_enforceable": {
         "n": 6,
         "hit@1": 0.3333333333333333,
         "recall@1": 0.25,
-        "hit@3": 0.5,
-        "recall@3": 0.4166666666666667,
-        "hit@5": 0.6666666666666666,
-        "recall@5": 0.6666666666666666,
-        "mrr": 0.45
+        "hit@3": 0.6666666666666666,
+        "recall@3": 0.5833333333333334,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.5750000000000001
       },
       "unenforceable": {
         "n": 9,
@@ -105,19 +105,19 @@
         "recall@1": 0.0,
         "hit@3": 0.0,
         "recall@3": 0.0,
-        "hit@5": 0.6666666666666666,
-        "recall@5": 0.6666666666666666,
-        "mrr": 0.13333333333333333
+        "hit@5": 1.0,
+        "recall@5": 0.8333333333333334,
+        "mrr": 0.20000000000000004
       },
       "Exclusivity": {
         "n": 1,
         "hit@1": 0.0,
         "recall@1": 0.0,
-        "hit@3": 0.0,
-        "recall@3": 0.0,
-        "hit@5": 0.0,
-        "recall@5": 0.0,
-        "mrr": 0.0
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.5
       },
       "ForceMajeure": {
         "n": 3,
@@ -161,13 +161,13 @@
       },
       "LiquidatedDamages": {
         "n": 5,
-        "hit@1": 0.6,
-        "recall@1": 0.5,
-        "hit@3": 0.8,
-        "recall@3": 0.8,
-        "hit@5": 0.8,
-        "recall@5": 0.8,
-        "mrr": 0.7
+        "hit@1": 0.8,
+        "recall@1": 0.7,
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.9
       },
       "NoSolicitOfEmployees": {
         "n": 1,
@@ -193,21 +193,21 @@
         "n": 4,
         "hit@1": 0.5,
         "recall@1": 0.5,
-        "hit@3": 0.5,
-        "recall@3": 0.5,
-        "hit@5": 0.5,
-        "recall@5": 0.5,
-        "mrr": 0.5
+        "hit@3": 0.75,
+        "recall@3": 0.75,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.6458333333333334
       },
       "Termination": {
         "n": 1,
         "hit@1": 0.0,
         "recall@1": 0.0,
-        "hit@3": 0.0,
-        "recall@3": 0.0,
-        "hit@5": 0.0,
-        "recall@5": 0.0,
-        "mrr": 0.0
+        "hit@3": 1.0,
+        "recall@3": 1.0,
+        "hit@5": 1.0,
+        "recall@5": 1.0,
+        "mrr": 0.5
       }
     },
     "rows": [
@@ -233,7 +233,7 @@
         ],
         "top_score": 0.0328,
         "refused": false,
-        "latency_ms": 63256.02,
+        "latency_ms": 66309.82,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -266,7 +266,7 @@
         ],
         "top_score": 0.032,
         "refused": false,
-        "latency_ms": 43607.73,
+        "latency_ms": 42458.75,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 3,
@@ -298,7 +298,7 @@
         ],
         "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 28308.15,
+        "latency_ms": 27066.07,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 3,
@@ -330,7 +330,7 @@
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 57033.3,
+        "latency_ms": 53172.72,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 5,
@@ -362,7 +362,7 @@
         ],
         "top_score": 0.0328,
         "refused": false,
-        "latency_ms": 36218.5,
+        "latency_ms": 33954.93,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -396,7 +396,7 @@
         ],
         "top_score": 0.032,
         "refused": false,
-        "latency_ms": 62697.15,
+        "latency_ms": 56880.59,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 4,
@@ -416,29 +416,29 @@
           "ICA_S62",
           "ARB_S11"
         ],
-        "predicted_type": "Termination",
+        "predicted_type": "Arbitration",
         "retrieved": [
           "ICA_S28",
-          "ICA_S74",
+          "ARB_S8",
           "ICA_S10",
           "ICA_S55",
-          "ICA_S73"
+          "ARB_S11"
         ],
         "cited": [
           "ICA_S28"
         ],
-        "top_score": 0.0328,
+        "top_score": 0.0492,
         "refused": false,
-        "latency_ms": 27850.39,
+        "latency_ms": 23960.6,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": null,
+        "first_hit_rank": 5,
         "hit@1": false,
         "recall@1": 0.0,
         "hit@3": false,
         "recall@3": 0.0,
-        "hit@5": false,
-        "recall@5": 0.0
+        "hit@5": true,
+        "recall@5": 0.5
       },
       {
         "id": "KAN-008",
@@ -448,27 +448,29 @@
         "gold_sections": [
           "ICA_S27"
         ],
-        "predicted_type": "Unknown",
+        "predicted_type": "Exclusivity",
         "retrieved": [
           "ICA_S28",
+          "ICA_S27",
           "ICA_S5",
           "ICA_S1",
-          "ICA_S25",
-          "ICA_S237"
+          "ICA_S25"
         ],
-        "cited": [],
+        "cited": [
+          "ICA_S27"
+        ],
         "top_score": 0.0313,
-        "refused": true,
-        "latency_ms": 14421.53,
+        "refused": false,
+        "latency_ms": 42201.42,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": null,
+        "first_hit_rank": 2,
         "hit@1": false,
         "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
-        "hit@5": false,
-        "recall@5": 0.0
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
       },
       {
         "id": "KAN-009",
@@ -490,7 +492,7 @@
         "cited": [],
         "top_score": 0.0299,
         "refused": true,
-        "latency_ms": 14793.69,
+        "latency_ms": 14030.13,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -518,7 +520,7 @@
         ],
         "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 42855.09,
+        "latency_ms": 41151.79,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -553,7 +555,7 @@
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 40069.51,
+        "latency_ms": 39513.41,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -585,7 +587,7 @@
         "cited": [],
         "top_score": 0.032,
         "refused": true,
-        "latency_ms": 15986.08,
+        "latency_ms": 16571.15,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -618,7 +620,7 @@
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 29193.68,
+        "latency_ms": 28220.94,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -633,27 +635,32 @@
           "ARB_S34",
           "ARB_S37"
         ],
-        "predicted_type": "Unknown",
+        "predicted_type": "Termination",
         "retrieved": [
+          "ICA_S55",
+          "ICA_S73",
+          "ICA_S201",
+          "ICA_S74",
+          "ICA_S30"
+        ],
+        "cited": [
           "ICA_S201",
           "ICA_S55",
-          "ICA_S30",
-          "ICA_S205",
-          "ICA_S180"
+          "ICA_S73",
+          "ICA_S74"
         ],
-        "cited": [],
-        "top_score": 0.0164,
-        "refused": true,
-        "latency_ms": 348.0,
+        "top_score": 0.0313,
+        "refused": false,
+        "latency_ms": 64014.8,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": null,
+        "first_hit_rank": 2,
         "hit@1": false,
         "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
-        "hit@5": false,
-        "recall@5": 0.0
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
       },
       {
         "id": "KAN-015",
@@ -676,7 +683,7 @@
         "cited": [],
         "top_score": 0.0484,
         "refused": true,
-        "latency_ms": 17101.41,
+        "latency_ms": 17510.84,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -708,7 +715,7 @@
         "cited": [],
         "top_score": 0.0323,
         "refused": true,
-        "latency_ms": 14120.97,
+        "latency_ms": 14175.91,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -736,7 +743,7 @@
         ],
         "top_score": 0.031,
         "refused": true,
-        "latency_ms": 55960.96,
+        "latency_ms": 55457.5,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 2,
@@ -766,7 +773,7 @@
         "cited": [],
         "top_score": 0.0313,
         "refused": true,
-        "latency_ms": 14641.55,
+        "latency_ms": 14560.31,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 3,
@@ -801,7 +808,7 @@
         ],
         "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 50360.89,
+        "latency_ms": 49905.89,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -820,30 +827,31 @@
         "gold_sections": [
           "ICA_S74"
         ],
-        "predicted_type": "PaymentTerms",
+        "predicted_type": "LiquidatedDamages",
         "retrieved": [
+          "ICA_S74",
           "ICA_S55",
           "ICA_S73",
           "ICA_S5",
-          "ICA_S54",
-          "ICA_S221"
+          "ICA_S54"
         ],
         "cited": [
-          "ICA_S73",
-          "ICA_S55"
+          "ICA_S74",
+          "ICA_S55",
+          "ICA_S73"
         ],
-        "top_score": 0.0471,
+        "top_score": 0.0323,
         "refused": false,
-        "latency_ms": 56567.27,
+        "latency_ms": 60705.92,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": null,
-        "hit@1": false,
-        "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
-        "hit@5": false,
-        "recall@5": 0.0
+        "first_hit_rank": 1,
+        "hit@1": true,
+        "recall@1": 1.0,
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
       },
       {
         "id": "KAN-021",
@@ -864,7 +872,7 @@
         "cited": [],
         "top_score": 0.0328,
         "refused": true,
-        "latency_ms": 17987.65,
+        "latency_ms": 17977.25,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 2,
@@ -899,7 +907,7 @@
         ],
         "top_score": 0.0318,
         "refused": false,
-        "latency_ms": 46245.95,
+        "latency_ms": 45388.77,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 2,
@@ -933,7 +941,7 @@
         ],
         "top_score": 0.0328,
         "refused": false,
-        "latency_ms": 58049.26,
+        "latency_ms": 57797.01,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -966,7 +974,7 @@
         ],
         "top_score": 0.0328,
         "refused": true,
-        "latency_ms": 33479.09,
+        "latency_ms": 32856.92,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -1000,7 +1008,7 @@
         ],
         "top_score": 0.0484,
         "refused": false,
-        "latency_ms": 24448.13,
+        "latency_ms": 23880.19,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1027,7 +1035,7 @@
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 57237.49,
+        "latency_ms": 54122.44,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1055,7 +1063,7 @@
         ],
         "top_score": 0.0325,
         "refused": true,
-        "latency_ms": 46754.21,
+        "latency_ms": 44482.59,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1082,7 +1090,7 @@
         ],
         "top_score": 0.0315,
         "refused": false,
-        "latency_ms": 22708.04,
+        "latency_ms": 20929.6,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null
@@ -1109,7 +1117,7 @@
         ],
         "top_score": 0.0492,
         "refused": false,
-        "latency_ms": 21983.78,
+        "latency_ms": 20759.4,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 5,
@@ -1141,7 +1149,7 @@
         ],
         "top_score": 0.0307,
         "refused": false,
-        "latency_ms": 34205.22,
+        "latency_ms": 33694.11,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 1,
@@ -1175,7 +1183,7 @@
         ],
         "top_score": 0.0492,
         "refused": false,
-        "latency_ms": 41954.25,
+        "latency_ms": 42024.5,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 5,
@@ -1194,27 +1202,29 @@
         "gold_sections": [
           "ICA_S62"
         ],
-        "predicted_type": "Jurisdiction",
+        "predicted_type": "Novation",
         "retrieved": [
-          "ICA_S28",
           "ICA_S10",
+          "ICA_S28",
           "ICA_S36",
-          "ARB_S8",
-          "ICA_S5"
+          "ICA_S62",
+          "ARB_S8"
         ],
-        "cited": [],
-        "top_score": 0.0479,
-        "refused": true,
-        "latency_ms": 11566.6,
+        "cited": [
+          "ICA_S10"
+        ],
+        "top_score": 0.0328,
+        "refused": false,
+        "latency_ms": 20663.39,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": null,
+        "first_hit_rank": 4,
         "hit@1": false,
         "recall@1": 0.0,
         "hit@3": false,
         "recall@3": 0.0,
-        "hit@5": false,
-        "recall@5": 0.0
+        "hit@5": true,
+        "recall@5": 1.0
       },
       {
         "id": "KAN-033",
@@ -1224,29 +1234,31 @@
         "gold_sections": [
           "ICA_S62"
         ],
-        "predicted_type": "Termination",
+        "predicted_type": "Novation",
         "retrieved": [
           "ICA_S28",
           "ICA_S36",
-          "ICA_S73",
-          "ICA_S74",
-          "ICA_S5"
+          "ICA_S62",
+          "ICA_S5",
+          "ICA_S20"
         ],
         "cited": [
-          "ICA_S28"
+          "ICA_S62",
+          "ICA_S28",
+          "ICA_S20"
         ],
         "top_score": 0.0328,
         "refused": false,
-        "latency_ms": 31146.62,
+        "latency_ms": 48093.31,
         "cost_usd": 0.0,
         "cost_known": true,
-        "first_hit_rank": null,
+        "first_hit_rank": 3,
         "hit@1": false,
         "recall@1": 0.0,
-        "hit@3": false,
-        "recall@3": 0.0,
-        "hit@5": false,
-        "recall@5": 0.0
+        "hit@3": true,
+        "recall@3": 1.0,
+        "hit@5": true,
+        "recall@5": 1.0
       },
       {
         "id": "KAN-034",
@@ -1268,7 +1280,7 @@
         "cited": [],
         "top_score": 0.0164,
         "refused": true,
-        "latency_ms": 14551.23,
+        "latency_ms": 14564.94,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": null,
@@ -1304,7 +1316,7 @@
         ],
         "top_score": 0.0325,
         "refused": false,
-        "latency_ms": 58077.07,
+        "latency_ms": 56069.23,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 3,
@@ -1341,7 +1353,7 @@
         ],
         "top_score": 0.0328,
         "refused": false,
-        "latency_ms": 57837.63,
+        "latency_ms": 56167.67,
         "cost_usd": 0.0,
         "cost_known": true,
         "first_hit_rank": 2,
@@ -1354,10 +1366,10 @@
       }
     ],
     "outcome_agreement": {
-      "answered": 23,
-      "unclear": 5,
-      "agreement_when_decided": 0.4444444444444444,
-      "n_decided": 18
+      "answered": 26,
+      "unclear": 6,
+      "agreement_when_decided": 0.4,
+      "n_decided": 20
     }
   }
 }

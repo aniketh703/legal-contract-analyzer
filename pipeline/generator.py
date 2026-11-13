@@ -140,6 +140,12 @@ _EXPLANATIONS: dict[str, str] = {
         "Confirm coverage types, minimum limits, and the obligation to name the other party "
         "as an additional insured."
     ),
+    "Novation": (
+        "This clause replaces, supersedes or rescinds earlier agreements between the parties. "
+        "{statute_line}"
+        "Check exactly which earlier agreements it covers: rights you rely on in them, such as an "
+        "arbitration clause or a guarantee, may no longer be enforceable."
+    ),
     "Exclusivity": (
         "This clause restricts one or both parties from dealing with competitors during the agreement. "
         "{statute_line}"
@@ -234,6 +240,7 @@ _ACTIONS: dict[str, str] = {
     "AuditRights":             "Negotiate notice periods (10–30 days), limit scope to relevant records, cap audit frequency.",
     "AntiAssignment":          "Confirm change-of-control is addressed and that consent cannot be unreasonably withheld.",
     "Insurance":               "Verify required coverage types, minimum limits, and additional-insured obligations.",
+    "Novation":                "List the earlier agreements it supersedes and carry forward any terms (arbitration, guarantees) you still need.",
     "Exclusivity":             "Assess whether exclusivity is reciprocal and negotiate carve-outs for existing relationships.",
     "ChangeOfControl":         "Confirm trigger definition and whether termination rights on change of control are mutual.",
     "UncappedLiability":       "Negotiate to limit uncapped exposure to fraud, wilful misconduct, and IP infringement only.",
