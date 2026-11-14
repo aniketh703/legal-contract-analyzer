@@ -13,14 +13,14 @@
 \usepackage{cite}
 
 % Clearly-flagged placeholder for results not yet available at draft time.
-% Search for "\pending" before submission -- every instance must be replaced
-% with a real number once the InLegalBERT fine-tune (Colab GPU run) completes.
+% Search for "\pending" before submission: every instance must be replaced with the
+% blind human-review results (evaluation/compare_analyzers.py score).
 \newcommand{\pending}{\textcolor{red}{\textbf{[pending]}}}
 
 \begin{document}
 
 \title{Statute-Grounded Risk Analysis of Indian Commercial Contracts:\\
-A Hybrid Retrieval Pipeline with TF-IDF and InLegalBERT Classifiers}
+Hybrid Retrieval, Verified LLM Generation, and a Court-Ruled Evaluation Set}
 
 \author{
 \IEEEauthorblockN{Vustepalle Aniketh}
@@ -41,215 +41,204 @@ Email: mansi.radke@cse.vnit.ac.in}
 \maketitle
 
 \begin{abstract}
-Reviewing a commercial contract for risk requires a reader to simultaneously classify each clause, judge its severity, and ground that judgment in the governing statute -- a task that is slow, expertise-gated, and, for Indian commercial contracts specifically, unsupported by existing NLP tooling built around US or EU legal corpora. We present an end-to-end pipeline that segments an uploaded contract into clauses, classifies each clause across a 47-type taxonomy, retrieves the relevant sections of the Indian Contract Act, 1872 (ICA) through a three-layer hybrid retriever (a deterministic clause-type-to-statute map, dense FAISS retrieval, and lexical BM25, fused with Reciprocal Rank Fusion), and generates a plain-English HTML risk report. The retriever achieves 100\% Hit@5 against a 23.0\% lexical-only (BM25) baseline, with the deterministic statute map eliminating dependence on embedding similarity for known clause types. For classification, we report three separate, carefully scoped evaluations rather than a single headline number: a real-world cascade evaluation on scraped Indian judgment text, in which we identify and fix a self-match data-leakage bug in the embedding-fallback stage (honest accuracy 42.9\%, down from a leaked 78.8\%); a clean 47-class held-out benchmark isolating the TF-IDF + Logistic Regression model (82.5\% accuracy, 0.740 macro-F1); and a fine-tuned InLegalBERT sequence classifier evaluated on the identical held-out split, which reaches a higher accuracy (85.6\%, +3.1 points) and weighted-F1 (0.847, +0.023) than the baseline but a \emph{lower} macro-F1 (0.708, $-$0.032) -- it scores zero F1 on several of the thinnest classes (support $\leq 10$), overfitting toward majority classes within four fine-tuning epochs where the simpler TF-IDF baseline degrades more gracefully. We argue that this nuance, and the evaluation-rigor contribution of catching and correcting an inflated metric before it propagated, are as important to report as the headline comparison itself, and we release the full pipeline, evaluation harness, and held-out split for reproducibility.
+Small and medium Indian businesses sign contracts governed by the Indian Contract Act, 1872 (ICA) without legal review, and existing contract-AI tools are built on US corpora with no link to Indian statute. We present a pipeline that segments a contract, classifies each clause into a 47-type taxonomy, retrieves governing statute sections with a hybrid retriever (a curated clause-type-to-section map, FAISS and BM25, fused with Reciprocal Rank Fusion), and explains the risk either with templates (v1) or with a locally run LLM whose every citation and evidence quote is verified in code, refusing when retrieval or grounding fails (v2). Our main contribution is evaluation. A retrieval benchmark whose expected sections were written by the same author as the statute map reported 100\% Hit@5; against a new set of 36 clauses quoted verbatim in Indian court judgments, with the sections the court actually applied, the same retriever reached only 55\%. Error analysis on this set exposed four classification bugs and a hubness effect, in which one long section topped both dense and lexical rankings and outvoted the curated map in fusion. Fixing them raised Hit@1 from 31\% to 76\% and Hit@5 to 97\%, while classifier accuracy on separately labelled clauses also rose. On the court-ruled set, v2's citations match the court's sections 69\% of the time versus 22\% for v1, with zero citations outside the retrieved evidence, and v2 refuses 43\% of out-of-scope clauses, which v1 always answers. We also report a data-leakage fix in our classifier evaluation and a TF-IDF versus fine-tuned InLegalBERT comparison.
 \end{abstract}
 
 \begin{IEEEkeywords}
-legal NLP, contract review, information retrieval, legal-domain pretraining, InLegalBERT, reciprocal rank fusion, Indian Contract Act
+legal NLP, contract review, retrieval-augmented generation, grounded generation, evaluation, Indian Contract Act, reciprocal rank fusion, InLegalBERT
 \end{IEEEkeywords}
 
 \section{Introduction}
 
-Commercial contracts encode risk in dense, formulaic legal language that is expensive to review at scale: a single Master Service Agreement can contain dozens of clauses spanning indemnification, liability caps, termination, and dispute resolution, each of which carries different downstream exposure and is governed by different provisions of the applicable statute. For contracts executed under Indian law, that statute is principally the Indian Contract Act, 1872~\cite{ica1872}, a 150-year-old act whose 266 sections remain the operative law for the vast majority of Indian commercial agreements. Automated contract review tools built on Western legal corpora do not close this gap: they can plausibly detect \emph{that} a clause is, say, an indemnification clause, but they have no mechanism to connect that detection to the sections of Indian statute that actually govern it, nor were they trained on data that reflects Indian drafting conventions or India-specific statutory concepts such as stamp duty or the Digital Personal Data Protection Act, 2023 (DPDP).
+India has tens of millions of small and medium enterprises that sign vendor agreements, service contracts, leases and non-disclosure agreements, most without a lawyer reading them. The governing law is principally the Indian Contract Act, 1872~\cite{ica1872}, and the consequences of a clause often turn on a specific section: a post-employment non-compete is void under S.27, a liquidated-damages clause is limited to reasonable compensation under S.74, and a clause that ousts the courts is tested under S.28. Contract-review tools trained on US data can label a clause as, say, an indemnity, but cannot connect it to the Indian section that decides its effect.
 
-This paper describes a pipeline that closes that gap directly, and makes three contributions:
+We build a pipeline that does make that connection, and we focus on a question that is easy to get wrong: \emph{how do we know it works?} Our earlier evaluation reported a retriever with 100\% Hit@5. That number was measured against expected sections written by the same person who wrote the retriever's statute map, so the test and the system shared their assumptions. This paper replaces that circular ground truth with court decisions and reports what changed. Our contributions are:
 
 \begin{enumerate}
-\item \textbf{A statute-grounded hybrid retriever.} We combine a deterministic clause-type-to-section mapping with dense (FAISS) and lexical (BM25) retrieval over an indexed corpus of 185 ICA sections, fused with Reciprocal Rank Fusion~\cite{rrf2009}, and show that the deterministic layer alone is responsible for the gap between a 23.0\% and a 100\% Hit@5.
-\item \textbf{An evaluation-rigor case study.} We report a real self-match data-leakage bug found in our own classifier evaluation harness -- the embedding-fallback stage's nearest-neighbour search pool included the row being scored -- and show its effect: a leave-one-out fix moves the honestly-measured real-world accuracy from a leaked 78.8\% down to 42.9\%. We treat this correction, not the leaked number, as the reportable result.
-\item \textbf{A controlled TF-IDF-versus-InLegalBERT comparison.} We construct a clean, leakage-free 47-class held-out benchmark and use it to compare a TF-IDF + Logistic Regression baseline against a fine-tuned InLegalBERT~\cite{inlegalbert2023} sequence classifier on the identical split, isolating the effect of legal-domain pretraining from every other pipeline component.
+\item \textbf{A court-ruled evaluation set.} 36 commercial clauses quoted verbatim in Indian judgments (2019--2026), each labelled with the sections the court applied and whether it enforced the clause. Against it, the ``100\%'' retriever scores 55\% Hit@5.
+\item \textbf{Error analysis that generalises.} Per-row analysis on this set located four classifier and fusion bugs and a hubness effect~\cite{radovanovic2010hubs} in which one long statute section dominated both retrievers. A parameter-free change, ranking the curated statute map first, raised Hit@1 from 31\% to 76\%; the classifier fixes cost nothing on separately labelled data.
+\item \textbf{A verified, refusing LLM generator.} A retrieval-augmented~\cite{lewis2020rag} generator running a small open model locally, whose citations and quotes are checked against the retrieved text in code, with three refusal paths. We compare it with the template generator on the court-ruled set.
+\item \textbf{Classifier evaluation rigour.} A self-match leakage bug in our cascade evaluation (78.8\% leaked versus 42.9\% honest accuracy) and a controlled TF-IDF versus fine-tuned InLegalBERT~\cite{inlegalbert2023} comparison on a fixed 47-class split.
 \end{enumerate}
-
-The remainder of this paper is organized as follows. Section~\ref{sec:related} surveys related work in legal contract datasets, legal-domain pretraining, and hybrid retrieval. Section~\ref{sec:architecture} describes the system architecture. Section~\ref{sec:dataset} describes the training and evaluation data. Section~\ref{sec:methodology} describes the evaluation methodology, including the leakage fix and the InLegalBERT fine-tuning setup. Section~\ref{sec:results} reports results. Section~\ref{sec:discussion} discusses limitations, and Section~\ref{sec:conclusion} concludes.
 
 \section{Related Work}
 \label{sec:related}
 
-\textbf{Legal contract datasets.} The Contract Understanding Atticus Dataset (CUAD)~\cite{cuad2021} is, to our knowledge, the largest expert-annotated dataset for legal contract review, comprising over 13,000 annotations across 41 clause categories drawn from US commercial contracts. CUAD has become a de facto benchmark for clause-type classification and extraction, but it is exclusively sourced from US filings; nothing in the dataset reflects Indian drafting conventions, and several clause categories central to Indian commercial risk (arbitration under the Arbitration and Conciliation Act, stamp duty, specific performance) either do not appear or are not framed in terms a downstream Indian-law retriever could use directly. We use CUAD as our primary source for clause-type pattern recognition (Section~\ref{sec:dataset}) while treating jurisdiction-specific risk grounding as a separate problem, solved by our retriever rather than by the classifier.
+\textbf{Contract datasets and legal pretraining.} CUAD~\cite{cuad2021} provides over 13,000 expert annotations across 41 clause categories from US contracts and is the standard benchmark for clause classification; it contains no Indian drafting or Indian-statute concepts. LEGAL-BERT~\cite{legalbert2020} showed that continued pretraining of BERT~\cite{devlin2019bert} on legal text helps downstream legal tasks, and InLegalBERT~\cite{inlegalbert2023} applies this to about 5.4 million Indian court documents. Its benchmarks are judgment-level; we test it at clause level.
 
-\textbf{Legal-domain pretraining.} LEGAL-BERT~\cite{legalbert2020} showed that continuing to pretrain BERT~\cite{devlin2019bert} on in-domain legal text (EU legislation, UK legislation, court judgments) improves downstream legal NLP performance over general-domain BERT, and evaluated three adaptation strategies -- using BERT off the shelf, further pretraining on domain text, and pretraining from scratch on domain text. InLegalBERT~\cite{inlegalbert2023} applies the same domain-adaptation principle to Indian legal text specifically, pretraining over roughly 5.4 million Indian court documents (Supreme Court and High Court judgments, 1950--2019) and reporting gains over both general BERT and LEGAL-BERT on Indian legal-statute identification, judgment segmentation, and judgment prediction. We build directly on this line of work: we fine-tune InLegalBERT as a sequence classifier for our 47-class clause taxonomy and compare it, on an identical held-out split, against a much cheaper TF-IDF + Logistic Regression baseline -- a comparison InLegalBERT's own evaluation does not report, since its benchmark tasks are judgment-level rather than clause-level.
+\textbf{Retrieval and grounded generation.} BM25~\cite{bm252009} and dense retrieval with FAISS~\cite{faiss2019} are standard components, and Reciprocal Rank Fusion (RRF)~\cite{rrf2009} merges their rankings without training. Retrieval-augmented generation~\cite{lewis2020rag} conditions a generator on retrieved passages, but does not by itself guarantee that the output is supported by them. We add a curated third retrieval layer and verify the generator's citations and quotes deterministically rather than trusting the model. Hubness, the tendency of some points to be near neighbours of many queries in high-dimensional spaces~\cite{radovanovic2010hubs}, turns out to matter for our small statute corpus.
 
-\textbf{Hybrid and statute-grounded retrieval.} BM25~\cite{bm252009} remains a strong, cheap lexical retrieval baseline; FAISS~\cite{faiss2019} provides the dense approximate-nearest-neighbour search we use for semantic retrieval over indexed statute sections. Reciprocal Rank Fusion~\cite{rrf2009} is an unsupervised method for combining ranked lists from independent retrieval systems without training a fusion model, and is the fusion strategy we adopt to combine our dense and lexical rankings. What distinguishes our retriever from a standard hybrid dense/lexical setup is a third, deterministic layer: a hand-built mapping from clause type to the ICA sections that govern it. As we show in Section~\ref{sec:results}, this deterministic layer -- not the dense or lexical components -- accounts for nearly all of the retriever's headline performance, which we take as evidence that for a well-understood, closed-domain statute like the ICA, an engineered lookup table is a legitimate and underrated retrieval strategy, not merely a fallback.
-
-\section{System Architecture}
+\section{System}
 \label{sec:architecture}
 
-The pipeline (Fig.~\ref{fig:architecture}) accepts a contract as a PDF or plain-text file and produces an HTML risk report in four stages.
+The pipeline (Fig.~\ref{fig:architecture}) takes a PDF or text contract and returns a risk report per clause.
 
-\textbf{Segmentation.} The input document is parsed and split into individual clause candidates, each retaining its original numbering and surrounding context where available.
+\textbf{Segmentation and classification.} The segmenter splits the document at numbered or capitalised headings. Each clause passes a three-stage cascade: TF-IDF with multinomial logistic regression, accepted above a probability of 0.30 and only if the clause text contains evidence for strict types; keyword rules with block-lists; and cosine similarity of pretrained InLegalBERT embeddings to curated reference clauses. Clauses whose \emph{heading} marks them as boilerplate (recitals, parties, execution) are left untyped.
 
-\textbf{Classification.} Each clause is passed through a three-stage cascade. Stage 1 is a TF-IDF vectorizer feeding a multinomial Logistic Regression classifier trained on the corpus described in Section~\ref{sec:dataset}; its prediction is accepted when the maximum class probability exceeds a fixed confidence threshold. Stage 2 is a keyword-rule fallback (required/blocklisted phrase patterns per clause type) invoked when Stage 1 is unavailable or under-confident. Stage 3 is an embedding-similarity fallback that encodes the clause with a \emph{pretrained} (not fine-tuned) InLegalBERT and matches it by cosine similarity against a curated reference set of real-world clause examples. We emphasize that this pretrained-embedding use of InLegalBERT inside the production cascade is distinct from the \emph{fine-tuned} InLegalBERT sequence classifier evaluated in Section~\ref{sec:results}, which is trained specifically for this paper's model comparison and is not (yet) wired into the live cascade.
-
-\textbf{Retrieval.} Once a clause is typed, the retriever returns the ICA sections most relevant to explaining its risk, using three layers: (i) a deterministic clause-type$\rightarrow$section map covering the well-understood clause types; (ii) dense retrieval via FAISS over embeddings of 185 indexed ICA sections; (iii) lexical retrieval via BM25 over the same section corpus. Layers (ii) and (iii) each independently rank candidate sections; their ranked lists (together with the deterministic layer's guaranteed hit, when present) are merged via Reciprocal Rank Fusion,
+\textbf{Retrieval.} The knowledge base indexes 196 sections: 192 of the ICA, Sections 8 and 11 of the Arbitration and Conciliation Act, 1996, and Sections 43A and 79 of the Information Technology Act, 2000. Three layers each rank sections for a clause: (i) a curated map from clause type to governing sections (for example \textit{NonCompete}$\rightarrow$S.27, \textit{LiquidatedDamages}$\rightarrow$S.74, \textit{Novation}$\rightarrow$S.62); (ii) FAISS over mean-pooled InLegalBERT embeddings; (iii) BM25. The lists are fused with RRF,
 \begin{equation}
-\mathrm{RRF}(d) = \sum_{r \,\in\, R} \frac{1}{k + \mathrm{rank}_r(d)}, \qquad k = 60,
+\mathrm{RRF}(d) = \sum_{r \in R} \frac{1}{k + \mathrm{rank}_r(d)}, \qquad k = 60,
 \label{eq:rrf}
 \end{equation}
-where $R$ is the set of ranked lists and $\mathrm{rank}_r(d)$ is document $d$'s rank in list $r$; $k=60$ follows the original RRF paper~\cite{rrf2009}. The top-5 fused sections are returned per clause.
+and the top five sections are returned. Map sections are always included and ranked first (Section~\ref{sec:retrieval-results}); FAISS and BM25 fill the remaining places in RRF order.
 
-\textbf{Generation.} A template-based generator (deliberately not an LLM, to keep the pipeline fully offline, reproducible, and free of hallucination risk) renders the classified, risk-scored, statute-grounded clauses into an HTML report with a legal disclaimer, served by a Flask application.
+\textbf{Generation, v1.} A template per clause type explains the risk, names the first retrieved section that has a prepared description, and recommends an action. It always answers and cites all five retrieved sections.
+
+\textbf{Generation, v2.} An LLM writes the analysis from the clause and the retrieved section texts, as a JSON object with a risk level, an enforceability label, up to six risks and a recommended action. Every risk must cite retrieved section identifiers and carry an evidence quote copied from a cited section. The output passes three refusal layers. (1)~A \emph{retrieval gate} refuses before calling the model unless the statute map supplied a section or FAISS and BM25 agree on the top section; with RRF $k{=}60$ one list scores at most $1/61$ and two lists at least $2/70$, so the cut needs no fitting. (2)~The model is instructed to refuse when the excerpts do not govern the clause. (3)~A \emph{grounding check} in code drops any risk whose citations were not retrieved or whose quote, after normalising case, whitespace and quotation marks, does not occur in a cited section; if no risk survives, the clause is refused. Malformed JSON gets one repair retry. We run Gemma~4 E4B~\cite{gemma4} locally through Ollama~\cite{ollama} at temperature 0, so no contract text leaves the machine and the marginal cost is zero.
 
 \begin{figure}[t]
 \centering
 \input{figures/architecture.tex}
-\caption{Pipeline architecture. Each clause is classified by a three-stage cascade and independently routed through a three-layer statute retriever before report generation.}
+\caption{Pipeline. Each clause is classified, routed through the three-layer retriever, and explained by the template (v1) or the verified LLM generator (v2).}
 \label{fig:architecture}
 \end{figure}
 
-\section{Dataset}
+\section{Data}
 \label{sec:dataset}
 
-Classifier training and evaluation data is drawn from two sources, combined to reach the pipeline's full 47-class label taxonomy.
+\textbf{Classifier training.} 9,447 CUAD~\cite{cuad2021} clauses normalised to 39 of our 47 types, plus 251 hand-written Indian clauses for the 8 types CUAD lacks (\textit{Arbitration}, \textit{Confidentiality}, \textit{Indemnification}, \textit{ForceMajeure}, \textit{GST}, \textit{StampDuty}, \textit{SpecificPerformance}, \textit{DPDP}). A stratified 80/20 split (seed 42) gives 7,758 training and 1,940 held-out clauses, persisted and reused for every classifier.
 
-\textbf{CUAD.} We use 9{,}447 labeled clauses from CUAD~\cite{cuad2021}, which, after normalization to our internal type schema, cover 39 of the 47 target clause types (e.g.\ \textit{LiabilityCap}, \textit{IPAssignment}, \textit{NonCompete}, \textit{GoverningLaw}).
+\textbf{Court-ruled evaluation set.} We collected 36 clauses from Indian Kanoon~\cite{indiankanoon} judgments in which the court quotes the clause verbatim and itself applies a named section to it. For each we record the sections applied, the outcome (19 enforced, 11 not enforced, 6 read down) and a one-sentence holding. Judgments come from the Supreme Court (4) and six High Courts (32); 29 of 36 are from 2024 or later, and the 93 judgments used anywhere in training or curation were excluded. A row is \emph{in scope} when every section the court applied is in our index (25 rows), \emph{mixed} when some are (4), and \emph{out of scope} when none are (7). Retrieval is scored on the 29 in-scope and mixed rows; out-of-scope rows test whether a system declines.
 
-\textbf{Indian supplemental data.} CUAD, being sourced from US commercial contracts, contains \emph{no} examples of the remaining 8 clause types under our normalized schema, either because the concept is not represented in the CUAD taxonomy at all (\textit{Arbitration}, \textit{Confidentiality}, \textit{Indemnification}, \textit{ForceMajeure} as we define them) or because it is specific to Indian statute and has no US equivalent (\textit{GST}, \textit{StampDuty}, \textit{SpecificPerformance}, \textit{DPDP}). We therefore hand-curated 251 supplemental examples across exactly these 8 types (Table~\ref{tab:dataset}), written in Indian legal drafting style and, for the four India-specific types, grounded in the relevant Indian statutes (the Central Goods and Services Tax Act 2017, the Indian Stamp Act 1899, the Specific Relief Act 1963, and the Digital Personal Data Protection Act 2023 respectively). Critically, these 8 types have \emph{zero} overlap with CUAD's 39: the Indian supplemental set is not merely reinforcing thin CUAD categories, as an earlier version of our project documentation stated, but is the \emph{sole} source of training data for 17\% of the label space.
-
-\begin{table}[t]
-\caption{Dataset composition (post-normalization to the 47-class schema)}
-\label{tab:dataset}
-\centering
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Source & Examples & Clause types \\
-\midrule
-CUAD~\cite{cuad2021} & 9{,}447 & 39 \\
-Indian supplemental (hand-curated) & 251 & 8 \\
-\midrule
-\textbf{Combined} & \textbf{9{,}698} & \textbf{47} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The combined 9{,}698-example corpus is split 80/20 with stratification on clause type (fixed seed, $\mathrm{seed}=42$), yielding 7{,}758 training and 1{,}940 held-out examples. This exact split is persisted (Section~\ref{sec:methodology}) and reused verbatim across every classifier evaluated in this paper. Separately, a real-world evaluation set of 212 clause excerpts, scraped from Indian court judgments discussing contract disputes and spanning 12 of the 47 clause types, is used only for the production-cascade spot check described in Section~\ref{sec:methodology}; it is disjoint from, and not used to train, either classifier.
-
-The statute knowledge base indexes 185 sections of the Indian Contract Act, 1872~\cite{ica1872}.
-
-\section{Methodology}
+\section{Evaluation Method}
 \label{sec:methodology}
 
-\subsection{A self-match leakage bug, found and fixed}
-\label{sec:leak}
+\textbf{Retrieval} uses Hit@$k$ (any court-applied section in the top $k$) and mean reciprocal rank (MRR). \textbf{Citation precision} is the share of a system's cited sections that the court applied, averaged over in-scope and mixed rows with citations. \textbf{Unsupported citations} are citations of sections that were not retrieved. \textbf{False refusal} is the refusal rate on in-scope rows, and \textbf{out-of-scope refusal} the refusal rate on out-of-scope rows. \textbf{Outcome agreement} compares v2's enforceability label with the court's outcome on rows where v2 committed to a label. With $n{=}29$ or fewer, single rows move metrics by 3--14 points, so we give Wilson 95\% intervals for headline proportions. A blind human review of 30 clauses (60 outputs, system identity hidden) scores faithfulness, missed risk facts and contradictions of the court: \pending.
 
-Our first classifier evaluation harness measured the full production cascade (Section~\ref{sec:architecture}) against the 212-example real-world set, using the same file as both the evaluation's ground truth and Stage 3's embedding-similarity reference pool. This is a self-match leak: for any clause whose Stage 1/2 predictions were rejected, Stage 3 could retrieve the clause's own row from the reference pool and match it to itself at cosine similarity 1.0, trivially producing the correct label regardless of the embedding's actual generalization ability. This inflated the measured accuracy to 78.8\%.
-
-We fixed this with leave-one-out (LOO) reference pooling: when scoring clause $i$, row $i$ is excluded from the nearest-neighbour search pool for that query only, so Stage 3 can never match a clause to itself. Every real-world result reported in this paper uses LOO pooling; we retain the leaky mode only as a diagnostic to reproduce and quantify the original bug. We consider this fix, and the practice of reporting the corrected (lower) number rather than the more flattering original one, a methodological contribution in its own right: it is a concrete illustration of how an easily-overlooked evaluation-harness bug can silently inflate a headline metric, and of the discipline required to catch it.
-
-\subsection{A clean, leakage-free 47-class benchmark}
-
-The real-world spot check above exercises the full cascade but covers only 12 of 47 classes and is not a fair benchmark for comparing classifier \emph{models} in isolation, since keyword rules and embedding similarity can mask a weak ML stage. We therefore constructed a second, separate evaluation: the TF-IDF + Logistic Regression model \emph{alone} (no fallback stages), scored on the full 1{,}940-example held-out split described in Section~\ref{sec:dataset}, across all 47 classes. This held-out split is persisted to a JSON-lines file so that it can be reused, byte-for-byte, by any later classifier evaluated against the same benchmark -- which is precisely how the InLegalBERT comparison below is constructed.
-
-\subsection{InLegalBERT fine-tuning}
-\label{sec:bert-finetune}
-
-We fine-tune \texttt{law-ai/InLegalBERT}~\cite{inlegalbert2023} as a 47-way sequence classifier. Before training, the script recomputes the 80/20 stratified split from the same source data and \emph{asserts} that its test partition is character-for-character identical to the persisted held-out file from Section~\ref{sec:methodology}B; training is refused if the two disagree, which rules out train/test contamination introduced by any later drift in the source CSVs. Hyperparameters: maximum sequence length 256 tokens, batch size 16 (train and eval), 4 epochs, learning rate $2\times10^{-5}$, evaluation and checkpointing every epoch, best checkpoint selected by macro-F1, fixed seed 42. Training was performed on a single Google Colab Tesla T4 GPU; an initial estimate placed full training at over 12 hours on CPU alone, which we note as a practical, and we think under-reported, consideration for legal-tech teams operating under compute constraints comparable to ours.
+\textbf{Error analysis on the test set.} The fixes in Section~\ref{sec:retrieval-results} were found by reading failures on this same set, which biases the post-fix numbers upward. We limit that bias in two ways: every fix is a general rule (no rule names a row, and one failing row whose ``correct'' label would contradict the court's reasoning was deliberately left unfixed), and we re-measure the classifier on the separately labelled training clauses, where any overfitting to the 36 rows would show up as a regression.
 
 \section{Results}
 \label{sec:results}
 
-\subsection{Retrieval}
+\subsection{Circular versus court-ruled ground truth}
 
-Table~\ref{tab:retriever} and Fig.~\ref{fig:retriever} report Hit@5 -- whether the correct ICA section appears in the top-5 fused results -- for the retriever with and without the deterministic statute-map layer. Lexical retrieval alone is a weak signal for this task; adding the deterministic layer closes essentially the entire gap, confirming that for a bounded, well-understood statute, an engineered lookup table dominates learned retrieval for the clause types it covers.
+The original retriever evaluation scored 100\% Hit@5 (BM25 alone: 23\%) on scraped clauses, with the expected section for each clause type taken from a hand-written table. Since that table and the statute map came from the same author, the evaluation mostly checked that the map agreed with itself. On the court-ruled set the same system scores 55\% Hit@5 (Table~\ref{tab:retrieval}, first row; 95\% CI 38--72\%).
+
+\subsection{Retrieval error analysis}
+\label{sec:retrieval-results}
 
 \begin{table}[t]
-\caption{Retriever Hit@5}
-\label{tab:retriever}
+\caption{Retrieval on the court-ruled set (29 rows). Each row adds one round of fixes; v1 and v2 share the retriever.}
+\label{tab:retrieval}
 \centering
-\begin{tabular}{@{}lr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Retrieval strategy & Hit@5 \\
+Stage & H@1 & H@3 & H@5 & MRR & Type acc. \\
 \midrule
-BM25 only & 23.0\% \\
-Statute map + BM25 (+ FAISS, RRF-fused) & \textbf{100.0\%} \\
+Baseline & .31 & .52 & .55 & .40 & .35 \\
++ Classifier and fusion bugs & .34 & .62 & .76 & .49 & .55 \\
++ Keyword precedence and rules & .38 & .76 & .97 & .59 & .68 \\
++ Statute map ranked first & \textbf{.76} & \textbf{.93} & \textbf{.97} & \textbf{.82} & .68 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-  ybar, bar width=28pt,
-  width=0.85\linewidth, height=4.2cm,
-  ymin=0, ymax=110,
-  ylabel={Hit@5 (\%)},
-  symbolic x coords={BM25 only, Statute map + BM25},
-  xtick=data,
-  x tick label style={font=\footnotesize, align=center},
-  nodes near coords,
-  nodes near coords align={vertical},
-  every node near coord/.append style={font=\footnotesize},
-  axis lines*=left,
-  enlarge x limits=0.4,
-  ]
-\addplot[fill=blue!35!white, draw=blue!60!black] coordinates {(BM25 only,23.0) (Statute map + BM25,100.0)};
-\end{axis}
-\end{tikzpicture}
-\caption{Retriever Hit@5: lexical-only vs.\ statute-map-augmented hybrid retrieval.}
-\label{fig:retriever}
-\end{figure}
+Running retrieval with the court's clause type substituted for the predicted one showed that the statute map alone would hit 24 of 29 rows: the classifier, not dense or lexical search, was the bottleneck. Table~\ref{tab:retrieval} shows three rounds of fixes.
 
-\subsection{Classification: real-world cascade evaluation}
+\textbf{Classifier and fusion bugs.} (a) The boilerplate filter matched words such as ``parties'' and ``execution'' anywhere in the clause body instead of only in the heading, so 7 of 29 substantive clauses (force majeure, arbitration, indemnity) were left untyped. (b) The map's ``guaranteed'' sections could still lose their top-five place in fusion. (c) No keyword rule existed for liquidated damages, so such clauses matched \textit{PaymentTerms} on ``shall pay''. (d) Jurisdiction clauses mapped to no section, although S.28 governs clauses that restrict access to courts.
 
-Table~\ref{tab:realworld} reports the full production cascade against the 212-example real-world set (12 of 47 classes), before and after the leave-one-out fix described in Section~\ref{sec:leak}.
+\textbf{Keyword precedence and rules.} Ties between keyword rules go to the earlier rule. Arbitration clauses routinely refer disputes about ``breach, termination or invalidity'' and were typed as \textit{Termination}; placing \textit{Arbitration} and a new \textit{Novation} type (entire-agreement and supersession clauses, mapped to S.62) first fixed this. We also added rules for exclusivity and for common termination and delay-damages wording.
+
+\textbf{Hubness and map-first fusion.} After these fixes, Hit@5 was 97\% but Hit@1 only 38\%: ICA S.28 was ranked first for 15 of 29 clauses. S.28 is about 530 words, five times the median section, and shares vocabulary with most dispute and remedy clauses, so it was the top FAISS result for 9 rows and the top BM25 result for 10. When both lists rank it first, RRF gives it $2/61$, outscoring the map's top section at $1/61$, even though the map's first section was correct for most correctly typed clauses. RRF cannot tell independent agreement from a bias shared by two retrievers. Ranking map sections first, as the map's design intends, raised Hit@1 to 76\% (CI 58--88\%) and MRR from 0.59 to 0.82 without introducing any weight to tune.
+
+\textbf{Generalisation check.} We re-ran the full cascade (without the embedding stage) on the labelled clauses it was trained from, none of which was used to find the bugs. Accuracy rose from 72.7\% to 84.1\% on the 9,447 CUAD clauses and from 73.3\% to 96.4\% on the 251 Indian clauses, mostly because the heading-only boilerplate filter cut untyped clauses from 2,046 to 898. These are in-distribution figures and therefore optimistic in absolute terms, but they show the fixes did not trade general accuracy for the 36 evaluation rows.
+
+\subsection{v1 versus v2}
 
 \begin{table}[t]
-\caption{Real-world cascade evaluation (212 examples, 12 classes)}
+\caption{Generators on the court-ruled set (36 rows, final retriever)}
+\label{tab:generators}
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Metric & v1 template & v2 verified LLM \\
+\midrule
+Citation precision vs.\ court & 22\% & \textbf{69\%} \\
+Unsupported citations & 0\% & 0\% \\
+Out-of-scope refused (of 7) & 0\% & \textbf{43\%} \\
+In-scope falsely refused (of 25) & \textbf{0\%} & 28\% \\
+Clauses answered (of 36) & 36 & 24 \\
+Outcome agreement (decided) & -- & 41\% (7/17) \\
+Median latency per clause & \textbf{0.2\,s} & 34\,s \\
+Cost & 0 & 0 (local) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:generators} compares the generators on identical retrieval. v1 cites all five retrieved sections, so its precision is bounded by retrieval noise and it answers every out-of-scope clause. v2 cites selectively: 69\% of its citations are sections the court applied, none falls outside the retrieved evidence, and it declines three of seven clauses whose governing law is not in the index. The cost is 7 false refusals among 25 in-scope clauses (CI 14--48\%) and two orders of magnitude more latency on our local machine. Outcome agreement is 41\% on 17 decided clauses (CI 22--64\%), which we read as weak: committing to an enforceability verdict from statute text alone, without case law, is the hardest part of the task.
+
+\textbf{Making the small model usable.} Table~\ref{tab:v2-history} records the changes that took v2 from unusable to the result above. Gemma~4 produces hidden reasoning tokens by default, which consumed the 1,024-token budget and truncated the JSON (18 invalid outputs, 210\,s per clause); disabling reasoning and accepting a well-formed answer with some ungrounded risks (dropping those risks instead of the whole answer) removed every invalid output. The grounding check then dropped 47 of 69 risks, 44 of them with quotes over a 25-word cap, most of which were genuine statute text; counting such quotes instead of dropping them doubled the answered clauses while still rejecting every quote not found in the cited text. Finally, the retrieval fixes raised citation precision from 44\% to 69\% and lowered false refusals from 40\% to 28\% without any change to the prompt or model: v2's quality was limited by what it was given.
+
+\begin{table}[t]
+\caption{v2 development on the court-ruled set}
+\label{tab:v2-history}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Change & Invalid & Answered & False ref. & OOS ref. & Prec. \\
+\midrule
+Initial & 18 & 4 & 92\% & 71\% & 63\%$^{*}$ \\
+Reasoning off, lenient parse & 0 & 11 & 72\% & 57\% & 40\% \\
+Long quotes counted & 0 & 22 & 40\% & 29\% & 44\% \\
+Retrieval fixes & 0 & 24 & 28\% & 43\% & 69\% \\
+\bottomrule
+\multicolumn{6}{@{}l}{\footnotesize $^{*}$Over the 6 clauses that had citations.}
+\end{tabular}
+\end{table}
+
+The out-of-scope column in Table~\ref{tab:v2-history} shows a trade-off we did not expect. The initial v2 refused 71\% of out-of-scope clauses only because it refused almost everything. When the quote cap was relaxed, out-of-scope refusal fell to 29\%: the cap had been rejecting loosely related long quotes on exactly those clauses. Better retrieval restored it to 43\%, because in-scope clauses now receive the right sections while out-of-scope clauses receive visibly unrelated ones that the model declines. The retrieval gate never fired in the final run: the RRF top score averages 0.028 on in-scope and 0.032 on out-of-scope rows, so it is not a usable confidence signal, and refusal currently rests on the model and the grounding check.
+
+\subsection{Classification}
+
+\begin{table}[t]
+\caption{Real-world cascade evaluation (212 scraped clauses, 12 classes)}
 \label{tab:realworld}
 \centering
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
 Evaluation mode & Accuracy & Macro-F1 & Weighted-F1 \\
 \midrule
-Leaky (self-match, uncorrected) & 78.8\% & -- & 0.783 \\
+Leaky (self-match) & 78.8\% & -- & 0.783 \\
 Leave-one-out (corrected) & \textbf{42.9\%} & 0.352 & 0.540 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The gap between the two rows in Table~\ref{tab:realworld} is entirely attributable to the leakage bug, not to any change in the underlying model. We report 42.9\% as the honest figure for how the full cascade performs on messy, real-world scraped text.
-
-\subsection{Classification: clean 47-class benchmark}
-
-Table~\ref{tab:benchmark} reports the TF-IDF + Logistic Regression baseline and the fine-tuned InLegalBERT classifier, both scored on the identical 1{,}940-example held-out split (Section~\ref{sec:methodology}).
-
 \begin{table}[t]
-\caption{Clean 47-class held-out benchmark (1{,}940 examples)}
+\caption{Clean 47-class held-out benchmark (1,940 clauses)}
 \label{tab:benchmark}
 \centering
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
 Model & Accuracy & Macro-F1 & Weighted-F1 \\
 \midrule
-TF-IDF + Logistic Regression & 82.5\% & 0.740 & 0.824 \\
+TF-IDF + Logistic Regression & 82.5\% & \textbf{0.740} & 0.824 \\
 InLegalBERT (fine-tuned) & \textbf{85.6\%} & 0.708 & \textbf{0.847} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-InLegalBERT was fine-tuned for 4 epochs on a single Colab T4 GPU (Section~\ref{sec:bert-finetune}), reaching accuracy 0.8557 and weighted-F1 0.8470 against the baseline's 0.8247 and 0.8238 -- a clear win on both aggregate metrics, and the more relevant pair for a production system where each prediction is equally likely regardless of class. Macro-F1, which weights all 47 classes equally, tells a different story: InLegalBERT's 0.708 is \emph{below} the baseline's 0.740. Inspecting the per-class report, InLegalBERT scores exactly 0.00 F1 on five classes, all among the thinnest in the training set: \textit{AffiliateLicenseLicensee} (support 8), \textit{DPDP} (support 3), \textit{IrrevocableOrPerpetualLicense} (support 5), \textit{NoSolicitOfCustomers} (support 10), and \textit{UnlimitedAllYouCanEatLicense} (support 3). The TF-IDF baseline, despite lower overall accuracy, degrades more gracefully on these same long-tail classes. We read this as four fine-tuning epochs being enough to fit the majority classes well but not enough exposure to the rare ones for a 110M-parameter model to generalize past memorizing the majority-class prior -- a concrete illustration of why we report macro- and weighted-F1 separately rather than accuracy alone.
+Our first cascade evaluation used the same file as ground truth and as the embedding stage's reference pool, so a clause could match itself at cosine similarity 1.0. Leave-one-out pooling removes the leak and lowers accuracy from 78.8\% to 42.9\% (Table~\ref{tab:realworld}). On a fixed 47-class split (Table~\ref{tab:benchmark}), InLegalBERT fine-tuned for four epochs (learning rate $2\times10^{-5}$, batch 16, 256 tokens, 28 minutes on a Colab T4) beats TF-IDF on accuracy and weighted-F1 but loses on macro-F1: it scores zero F1 on five classes with ten or fewer test examples, including \textit{DPDP}, India's 2023 data-protection law. We therefore keep TF-IDF in production.
 
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-\textbf{On evaluation honesty.} Section~\ref{sec:leak}'s leakage bug is, in our view, the paper's most transferable finding: an 8.9-fold difference between honest and leaked accuracy (42.9\% vs.\ 78.8\%) arose from a one-line reference-pool mistake that would not have been visible from the leaked number alone. We recommend that any legal-NLP pipeline using an embedding-similarity fallback stage audit its reference pool for exactly this failure mode before publishing accuracy figures.
+\textbf{Ground truth decides the result.} The same retriever scored 100\% against a self-written key and 55\% against courts. A curated statute map is valuable, but evaluating it with the same author's assumptions can only confirm them. Court-applied sections are an inexpensive, independent alternative for any jurisdiction with published judgments.
 
-\textbf{Two evaluations, not one.} We deliberately report the real-world cascade accuracy (42.9\%) and the clean 47-class benchmark accuracy (82.5\%) as separate numbers rather than reconciling them into a single headline figure, because they measure different things: the former is full-cascade performance on messy, out-of-distribution real text across a limited class subset; the latter is the ML stage alone, in isolation, on in-distribution held-out data across the full taxonomy. Conflating them -- as an earlier iteration of our own project documentation did -- overstates real-world performance.
+\textbf{Fusion assumes independent errors.} RRF rewards agreement between rankers. When both rankers share a length or vocabulary bias, agreement is not evidence, and a curated source with one vote is outvoted. Ranking curated sections first is a simple remedy when such a source exists; length-normalised embeddings or chunking long sections would address the hub directly.
 
-\textbf{Unverified real-world labels.} The 212-example real-world evaluation set uses labels derived from the scraping heuristic that curated it, not from human annotation. A Label Studio annotation task with 212 items was prepared but not completed at the time of writing; completing it is the most impactful next step for tightening the real-world evaluation's validity.
+\textbf{Small, reused evaluation set.} 36 rows give wide intervals, and the retrieval fixes were found on the same rows they are scored on. The classifier check on separate data shows no regression, but no held-out set with court-applied sections exists for retrieval; collecting one is our next step, together with completing the blind review (\pending).
 
-\textbf{Cross-jurisdiction transfer assumption.} We use CUAD, a US-sourced dataset, for 39 of 47 clause types on the assumption that clause-\emph{type} detection is a largely language-pattern-based task that transfers across common-law jurisdictions, while jurisdiction-specific risk grounding is handled entirely downstream by the statute retriever. This assumption is untested directly; a targeted study comparing CUAD-only training against Indian-only training on a matched clause-type subset would isolate its effect.
+\textbf{Refusal is not yet calibrated.} v2 refuses 43\% of out-of-scope clauses at the cost of 28\% false refusals, and the retrieval score cannot separate the two groups. A calibrated scope classifier would help, and so would extending the index to the provisions the out-of-scope rows actually turn on: Section 34 of the Arbitration and Conciliation Act (setting aside awards), the Specific Relief Act, 1963, and the Consumer Protection Act, 2019.
 
-\textbf{Thin classes.} Two clause types of particular real-world importance for Indian commercial risk -- \textit{LiabilityCap} and \textit{Indemnification} -- remain thinly represented in the real-world evaluation set, because Indian court judgments tend to discuss these concepts in narrative prose rather than quote contract clauses verbatim, which defeated our extraction heuristics (Section~\ref{sec:dataset}).
+\textbf{Statute text is not the law in full.} Enforceability often turns on case law (for example, the reasonable-compensation reading of S.74), which our index does not contain. v2's 41\% outcome agreement reflects this. The system is a first-pass risk screen with a disclaimer, not legal advice.
 
-\textbf{Compute accessibility.} The InLegalBERT fine-tune's $>$12-hour CPU-only estimate versus its measured 28-minute cost on a free-tier Colab T4 GPU (4 epochs, 1{,}940 optimizer steps) is a small but concrete data point on the accessibility of legal-domain transformer fine-tuning for resource-constrained teams, a population we expect to include most legal-tech developers building India-specific tools.
-
-\textbf{Accuracy is not the whole story for a 47-class production system.} InLegalBERT's macro-F1 regression (Section~\ref{sec:results}) would be invisible to anyone who validated the fine-tune on accuracy alone, since accuracy is dominated by the well-represented classes it handles well. A classifier that is silently useless on five clause types -- two of them (\textit{DPDP}, a 2023 Indian data-protection statute) among the most consequential for compliance risk -- is a worse production choice than the aggregate numbers suggest, despite winning on every aggregate metric except macro-F1. We would not have caught this without deliberately reporting macro-F1 alongside accuracy, which reinforces the paper's broader argument that evaluation choices, not just model choices, determine what a result actually means.
-
-\section{Conclusion and Future Work}
+\section{Conclusion}
 \label{sec:conclusion}
 
-We presented a statute-grounded contract risk analysis pipeline for Indian commercial contracts, combining a three-stage clause classifier with a three-layer hybrid retriever over the Indian Contract Act, 1872. We showed that a deterministic clause-type-to-statute map, not learned retrieval, accounts for the retriever's near-perfect Hit@5, and we reported a real evaluation-harness leakage bug together with its fix, arguing that this correction is itself a reportable contribution. We constructed a clean, leakage-free 47-class benchmark on which a fine-tuned InLegalBERT classifier beats a TF-IDF baseline on accuracy (85.6\% vs.\ 82.5\%) and weighted-F1 (0.847 vs.\ 0.824) but loses on macro-F1 (0.708 vs.\ 0.740), failing completely on several of the thinnest classes -- a result we take as evidence that model comparisons for imbalanced, many-class legal taxonomies should report class-balanced metrics by default, not as an afterthought. Future work includes completing human annotation of the real-world evaluation set, testing the cross-jurisdiction transfer assumption directly, addressing InLegalBERT's thin-class failures (class-weighted loss, targeted data augmentation, or more epochs with early stopping per class), and, contingent on that work, wiring the stronger classifier into the production cascade.
+We built a statute-grounded contract analyser for Indian commercial contracts and evaluated it against what courts actually decided rather than against our own expectations. That change turned a 100\% retrieval score into 55\%, and error analysis on court-ruled clauses then raised it to 97\% Hit@5 and 76\% Hit@1 through general fixes, including a parameter-free remedy for a hubness failure in rank fusion. A small local LLM, constrained to cite only retrieved sections and to quote them verbatim, tripled citation precision over a template generator and declined clauses outside its knowledge, at the price of some false refusals. Future work is a held-out court-ruled retrieval set, the blind human review, a calibrated scope signal, and adding case law and further statutes to the index.
 
 \section*{Acknowledgment}
 The authors thank the Department of Electronics and Communication Engineering, Visvesvaraya National Institute of Technology, Nagpur, for its support of this work.
