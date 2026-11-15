@@ -11,6 +11,13 @@
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage{cite}
+\usepackage{iftex}
+% IEEEtran's Times (ptm) exists only under pdfLaTeX; XeTeX (Tectonic) would fall back to Latin Modern.
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
 
 % Clearly-flagged placeholder for results not yet available at draft time.
 % Search for "\pending" before submission: every instance must be replaced with the
@@ -127,9 +134,9 @@ The original retriever evaluation scored 100\% Hit@5 (BM25 alone: 23\%) on scrap
 Stage & H@1 & H@3 & H@5 & MRR & Type acc. \\
 \midrule
 Baseline & .31 & .52 & .55 & .40 & .35 \\
-+ Classifier and fusion bugs & .34 & .62 & .76 & .49 & .55 \\
-+ Keyword precedence and rules & .38 & .76 & .97 & .59 & .68 \\
-+ Statute map ranked first & \textbf{.76} & \textbf{.93} & \textbf{.97} & \textbf{.82} & .68 \\
++ Bug fixes & .34 & .62 & .76 & .49 & .55 \\
++ Keyword rules & .38 & .76 & .97 & .59 & .68 \\
++ Map ranked first & \textbf{.76} & \textbf{.93} & \textbf{.97} & \textbf{.82} & .68 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -180,8 +187,8 @@ Table~\ref{tab:generators} compares the generators on identical retrieval. v1 ci
 Change & Invalid & Answered & False ref. & OOS ref. & Prec. \\
 \midrule
 Initial & 18 & 4 & 92\% & 71\% & 63\%$^{*}$ \\
-Reasoning off, lenient parse & 0 & 11 & 72\% & 57\% & 40\% \\
-Long quotes counted & 0 & 22 & 40\% & 29\% & 44\% \\
+Reasoning off & 0 & 11 & 72\% & 57\% & 40\% \\
+Long quotes kept & 0 & 22 & 40\% & 29\% & 44\% \\
 Retrieval fixes & 0 & 24 & 28\% & 43\% & 69\% \\
 \bottomrule
 \multicolumn{6}{@{}l}{\footnotesize $^{*}$Over the 6 clauses that had citations.}
@@ -214,7 +221,7 @@ Leave-one-out (corrected) & \textbf{42.9\%} & 0.352 & 0.540 \\
 \toprule
 Model & Accuracy & Macro-F1 & Weighted-F1 \\
 \midrule
-TF-IDF + Logistic Regression & 82.5\% & \textbf{0.740} & 0.824 \\
+TF-IDF + LR & 82.5\% & \textbf{0.740} & 0.824 \\
 InLegalBERT (fine-tuned) & \textbf{85.6\%} & 0.708 & \textbf{0.847} \\
 \bottomrule
 \end{tabular}

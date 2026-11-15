@@ -22,14 +22,14 @@
 \node[sub, below=1pt of cls] (clssub) {TF-IDF+LR $\rightarrow$ keyword rules $\rightarrow$ InLegalBERT embedding};
 
 \node[box, below=18pt of clssub] (ret) {Retriever};
-\draw[arr] (cls) -- (ret);
+\draw[arr] (clssub) -- (ret);
 \node[sub, below=1pt of ret] (retsub) {Statute map (ranked first) $+$ FAISS $+$ BM25, RRF fusion};
 
 \node[box, below=18pt of retsub] (gen) {Generator};
-\draw[arr] (ret) -- (gen);
+\draw[arr] (retsub) -- (gen);
 \node[sub, below=1pt of gen] (gensub) {v1: template \quad|\quad v2: retrieval gate $\rightarrow$ LLM (JSON) $\rightarrow$ validate $\rightarrow$ grounding check, else refuse};
 
 \node[box, below=18pt of gensub] (out) {Output: risk report with cited sections};
-\draw[arr] (gen) -- (out);
+\draw[arr] (gensub) -- (out);
 
 \end{tikzpicture}
