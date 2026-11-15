@@ -23,19 +23,18 @@ CLAUSES_PATH = ROOT / "data" / "processed" / "clauses.jsonl"
 DEFAULT_EXPORT = Path(__file__).parent / "annotations_export.json"
 
 
-def load_clauses() -> dict[str, dict]:
-    """Load clauses keyed by contract_id."""
-    clauses: dict[str, dict] = {}
+def load_clauses() -> list:
+    """All rows in file order. A list, not a dict keyed by contract_id: 18 ids repeat, and a dict
+    silently dropped one row of each pair on write-back. Unparseable lines are kept as raw strings."""
+    rows: list = []
     for line in CLAUSES_PATH.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
+        if not line.strip():
             continue
         try:
-            r = json.loads(line)
-            clauses[r["contract_id"]] = r
-        except (json.JSONDecodeError, KeyError):
-            continue
-    return clauses
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            rows.append(line)
+    return rows
 
 
 def parse_annotation(result_list: list[dict]) -> dict:
@@ -81,7 +80,7 @@ def apply(export_path: Path, dry_run: bool = False) -> None:
         raise FileNotFoundError(f"Annotation export not found: {export_path}")
 
     export = json.loads(export_path.read_text(encoding="utf-8"))
-    clauses = load_clauses()
+    rows = load_clauses()
 
     updated = 0
     excluded = 0
@@ -89,9 +88,11 @@ def apply(export_path: Path, dry_run: bool = False) -> None:
 
     for task in export:
         data = task.get("data", {})
-        contract_id = data.get("contract_id", "")
-
-        if contract_id not in clauses:
+        key = (data.get("contract_id", ""), data.get("clause_text"))
+        # contract_id alone is not unique; (id, text) matched all 212 tasks to exactly their rows
+        matches = [i for i, r in enumerate(rows)
+                   if isinstance(r, dict) and (r.get("contract_id"), r.get("clause_text")) == key]
+        if not matches:
             not_found += 1
             continue
 
@@ -106,21 +107,23 @@ def apply(export_path: Path, dry_run: bool = False) -> None:
         if not updates:
             continue
 
-        clause = clauses[contract_id]
-
         if updates.pop("_exclude", False):
-            # Remove from dataset
-            del clauses[contract_id]
+            for i in matches:
+                rows[i] = None  # removed from dataset on write-back
             excluded += 1
             continue
 
-        clause.update(updates)
-        clause["verified"] = True
+        for i in matches:
+            rows[i].update(updates)
+            rows[i]["verified"] = True
+            if data.get("annotation_method"):
+                rows[i]["annotation_method"] = data["annotation_method"]
         updated += 1
 
+    clauses = [r for r in rows if r is not None]
     # Write back
     if not dry_run:
-        out = "\n".join(json.dumps(r, ensure_ascii=False) for r in clauses.values()) + "\n"
+        out = "\n".join(r if isinstance(r, str) else json.dumps(r, ensure_ascii=False) for r in clauses) + "\n"
         CLAUSES_PATH.write_text(out, encoding="utf-8")
         print(f"Written {len(clauses)} clauses back to {CLAUSES_PATH.name}")
 
