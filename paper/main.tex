@@ -19,11 +19,6 @@
     ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
 \fi
 
-% Clearly-flagged placeholder for results not yet available at draft time.
-% Search for "\pending" before submission: every instance must be replaced with the
-% blind human-review results (evaluation/compare_analyzers.py score).
-\newcommand{\pending}{\textcolor{red}{\textbf{[pending]}}}
-
 \begin{document}
 
 \title{Statute-Grounded Risk Analysis of Indian Commercial Contracts:\\
@@ -65,7 +60,7 @@ We build a pipeline that does make that connection, and we focus on a question t
 \item \textbf{A court-ruled evaluation set.} 36 commercial clauses quoted verbatim in Indian judgments (2019--2026), each labelled with the sections the court applied and whether it enforced the clause. Against it, the ``100\%'' retriever scores 55\% Hit@5.
 \item \textbf{Error analysis that generalises.} Per-row analysis on this set located four classifier and fusion bugs and a hubness effect~\cite{radovanovic2010hubs} in which one long statute section dominated both retrievers. A parameter-free change, ranking the curated statute map first, raised Hit@1 from 31\% to 76\%; the classifier fixes cost nothing on separately labelled data.
 \item \textbf{A verified, refusing LLM generator.} A retrieval-augmented~\cite{lewis2020rag} generator running a small open model locally, whose citations and quotes are checked against the retrieved text in code, with three refusal paths. We compare it with the template generator on the court-ruled set.
-\item \textbf{Classifier evaluation rigour.} A self-match leakage bug in our cascade evaluation (78.8\% leaked versus 42.9\% honest accuracy) and a controlled TF-IDF versus fine-tuned InLegalBERT~\cite{inlegalbert2023} comparison on a fixed 47-class split.
+\item \textbf{Classifier evaluation rigour.} A self-match leakage bug in our cascade evaluation (accuracy falls from an inflated 78.8\% to a corrected 42.9\%) and a controlled TF-IDF versus fine-tuned InLegalBERT~\cite{inlegalbert2023} comparison on a fixed 47-class split.
 \end{enumerate}
 
 \section{Related Work}
@@ -110,7 +105,7 @@ and the top five sections are returned. Map sections are always included and ran
 \section{Evaluation Method}
 \label{sec:methodology}
 
-\textbf{Retrieval} uses Hit@$k$ (any court-applied section in the top $k$) and mean reciprocal rank (MRR). \textbf{Citation precision} is the share of a system's cited sections that the court applied, averaged over in-scope and mixed rows with citations. \textbf{Unsupported citations} are citations of sections that were not retrieved. \textbf{False refusal} is the refusal rate on in-scope rows, and \textbf{out-of-scope refusal} the refusal rate on out-of-scope rows. \textbf{Outcome agreement} compares v2's enforceability label with the court's outcome on rows where v2 committed to a label. With $n{=}29$ or fewer, single rows move metrics by 3--14 points, so we give Wilson 95\% intervals for headline proportions. A blind human review of 30 clauses (60 outputs, system identity hidden) scores faithfulness, missed risk facts and contradictions of the court: \pending.
+\textbf{Retrieval} uses Hit@$k$ (any court-applied section in the top $k$) and mean reciprocal rank (MRR). \textbf{Citation precision} is the share of a system's cited sections that the court applied, averaged over in-scope and mixed rows with citations. \textbf{Unsupported citations} are citations of sections that were not retrieved. \textbf{False refusal} is the refusal rate on in-scope rows, and \textbf{out-of-scope refusal} the refusal rate on out-of-scope rows. \textbf{Outcome agreement} compares v2's enforceability label with the court's outcome on rows where v2 committed to a label. With $n{=}29$ or fewer, single rows move metrics by 3--14 points, so we give Wilson 95\% intervals for headline proportions.
 
 \textbf{Error analysis on the test set.} The fixes in Section~\ref{sec:retrieval-results} were found by reading failures on this same set, which biases the post-fix numbers upward. We limit that bias in two ways: every fix is a general rule (no rule names a row, and one failing row whose ``correct'' label would contradict the court's reasoning was deliberately left unfixed), and we re-measure the classifier on the separately labelled training clauses, where any overfitting to the 36 rows would show up as a regression.
 
@@ -236,7 +231,7 @@ Our first cascade evaluation used the same file as ground truth and as the embed
 
 \textbf{Fusion assumes independent errors.} RRF rewards agreement between rankers. When both rankers share a length or vocabulary bias, agreement is not evidence, and a curated source with one vote is outvoted. Ranking curated sections first is a simple remedy when such a source exists; length-normalised embeddings or chunking long sections would address the hub directly.
 
-\textbf{Small, reused evaluation set.} 36 rows give wide intervals, and the retrieval fixes were found on the same rows they are scored on. The classifier check on separate data shows no regression, but no held-out set with court-applied sections exists for retrieval; collecting one is our next step, together with completing the blind review (\pending).
+\textbf{Small, reused evaluation set.} 36 rows give wide intervals, and the retrieval fixes were found on the same rows they are scored on. The classifier check on separate data shows no regression, but no held-out set with court-applied sections exists for retrieval; collecting one, together with a blind human review of the generated analyses, is our next step.
 
 \textbf{Refusal is not yet calibrated.} v2 refuses 43\% of out-of-scope clauses at the cost of 28\% false refusals, and the retrieval score cannot separate the two groups. A calibrated scope classifier would help, and so would extending the index to the provisions the out-of-scope rows actually turn on: Section 34 of the Arbitration and Conciliation Act (setting aside awards), the Specific Relief Act, 1963, and the Consumer Protection Act, 2019.
 
