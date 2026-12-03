@@ -5,433 +5,562 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Legal Contract Analyzer</title>
   <style>
+    :root {
+      --bg: #f5f6f8; --panel: #ffffff; --line: #e5e7eb; --ink: #1f2328; --muted: #6b7280; --faint: #9ca3af;
+      --accent: #4f46e5; --accent-soft: #eef2ff;
+      --high: #b42330; --high-bg: #fdecee; --high-line: #f1b5bc;
+      --med: #a15c00; --med-bg: #fff4dc; --med-line: #f0cf8a;
+      --low: #2c7a4b; --low-bg: #e7f5ec; --low-line: #a9d9bb;
+      --ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --doc: Georgia, "Times New Roman", serif;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #f1f5f9;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
+    html, body { height: 100%; }
+    body { font-family: var(--ui); background: var(--bg); color: var(--ink); font-size: 14px; }
+    button { font: inherit; color: inherit; }
+    button:focus-visible, label:focus-within, [tabindex]:focus-visible {
+      outline: 3px solid #a5b4fc; outline-offset: 2px;
     }
-    .card {
-      background: #fff;
-      border-radius: 14px;
-      box-shadow: 0 4px 24px rgba(0,0,0,0.09);
-      padding: 2.5rem 3rem;
-      max-width: 520px;
-      width: 100%;
-    }
-    .logo {
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: #1e293b;
-      margin-bottom: 0.25rem;
-    }
-    .logo span { color: #6366f1; }
-    .subtitle {
-      font-size: 0.88rem;
-      color: #64748b;
-      margin-bottom: 2rem;
-    }
-    .drop-zone {
-      border: 2px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 2rem;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-      margin-bottom: 1.25rem;
-      position: relative;
-    }
-    .drop-zone.drag-over {
-      border-color: #6366f1;
-      background: #eef2ff;
-    }
-    .drop-zone input[type="file"] {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
-      width: 100%;
-      height: 100%;
-    }
-    .drop-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
-    .drop-text { font-size: 0.92rem; color: #475569; }
-    .drop-text strong { color: #6366f1; }
-    .drop-hint { font-size: 0.78rem; color: #94a3b8; margin-top: 0.3rem; }
 
-    .file-chosen {
-      display: none;
-      align-items: center;
-      gap: 0.5rem;
-      background: #f0fdf4;
-      border: 1px solid #86efac;
-      border-radius: 8px;
-      padding: 0.6rem 0.9rem;
-      font-size: 0.85rem;
-      color: #166534;
-      margin-bottom: 1.25rem;
-    }
-    .file-chosen.visible { display: flex; }
+    .app { display: grid; grid-template-columns: 280px minmax(0, 1fr) 340px; height: 100vh; }
+    .left, .right { overflow-y: auto; padding: 16px; }
+    .left { border-right: 1px solid var(--line); background: #fafafb; }
+    .right { border-left: 1px solid var(--line); background: #fafafb; }
+    .center { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 
-    .btn {
-      width: 100%;
-      padding: 0.75rem;
-      background: #6366f1;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s;
+    /* Left: upload + documents */
+    .drop {
+      display: block; text-align: center; cursor: pointer; padding: 22px 14px;
+      border: 1.5px dashed #b9c0cc; border-radius: 12px; background: #f1f4fb; transition: background .15s, border-color .15s;
     }
-    .btn:hover { background: #4f46e5; }
-    .btn:disabled { background: #a5b4fc; cursor: not-allowed; }
+    .drop.over, .drop:hover { background: var(--accent-soft); border-color: var(--accent); }
+    .drop svg { width: 34px; height: 34px; color: var(--muted); }
+    .drop .title { margin-top: 6px; font-weight: 600; }
+    .drop .title u { color: var(--accent); }
+    .drop .hint { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .btn-secondary {
+      width: 100%; margin-top: 10px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+      border: 1px solid var(--line); background: var(--panel); font-weight: 600;
+    }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .doc-count { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 8px; font-weight: 600; }
+    .link-btn { background: none; border: 0; color: var(--high); cursor: pointer; font-size: 12px; }
+    .docs { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .doc {
+      display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center;
+      padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); cursor: pointer;
+    }
+    .doc.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .doc .icon { width: 28px; height: 34px; border-radius: 4px; background: #e9ecf2; position: relative; }
+    .doc .icon::after { content: ""; position: absolute; right: 0; top: 0; border: 6px solid #fafafb; border-left-color: #cfd5df; border-bottom-color: #cfd5df; }
+    .doc .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .doc .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .doc .remove { background: none; border: 0; cursor: pointer; color: var(--faint); font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+    .doc .remove:hover { color: var(--high); background: var(--high-bg); }
 
-    .btn-demo {
-      width: 100%;
-      margin-top: 0.75rem;
-      padding: 0.65rem;
-      background: transparent;
-      color: #6366f1;
-      border: 1.5px solid #6366f1;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
+    /* Center: tabs + views */
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel);
     }
-    .btn-demo:hover { background: #eef2ff; }
-    .btn-demo:disabled { opacity: 0.5; cursor: not-allowed; }
+    .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #f1f2f5; }
+    .tab { border: 0; background: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 500; }
+    .tab[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .tools { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); }
+    .tools .legend b { color: var(--ink); font-weight: 600; letter-spacing: .04em; }
+    .tools button { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+    .tools button:hover { border-color: var(--accent); color: var(--accent); }
+    .view { flex: 1; overflow-y: auto; padding: 24px; }
 
-    /* --- Step-list progress --- */
-    .progress {
-      display: none;
-      margin-top: 1.5rem;
-    }
-    .progress.visible { display: block; }
-    .progress-label {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #64748b;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 0.75rem;
-    }
-    .step-list { list-style: none; display: flex; flex-direction: column; gap: 0.55rem; }
-    .step-item {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      font-size: 0.875rem;
-      color: #94a3b8;
-      transition: color 0.3s;
-    }
-    .step-item.active { color: #1e293b; font-weight: 600; }
-    .step-item.done  { color: #16a34a; }
-    .step-icon {
-      flex-shrink: 0;
-      width: 22px; height: 22px;
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.75rem;
-      background: #f1f5f9;
-      border: 1.5px solid #e2e8f0;
-      transition: background 0.3s, border-color 0.3s;
-    }
-    .step-item.active .step-icon {
-      background: #eef2ff;
-      border-color: #6366f1;
-    }
-    .step-item.done .step-icon {
-      background: #f0fdf4;
-      border-color: #86efac;
-    }
-    .step-spinner {
-      width: 12px; height: 12px;
-      border: 2px solid #c7d2fe;
-      border-top-color: #6366f1;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { max-width: 520px; margin: 12vh auto 0; text-align: center; color: var(--muted); line-height: 1.6; }
+    .empty h1 { color: var(--ink); font-size: 22px; margin-bottom: 8px; }
+    .status { max-width: 520px; margin: 12vh auto 0; text-align: center; color: var(--muted); }
+    .status.error { color: var(--high); }
 
-    /* --- Error box --- */
-    .error-box {
-      display: none;
-      background: #fee2e2;
-      border: 1px solid #fca5a5;
-      border-radius: 8px;
-      padding: 0.75rem 1rem;
-      font-size: 0.85rem;
-      color: #991b1b;
-      margin-top: 1rem;
+    .paper {
+      max-width: 820px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05); padding: 48px 56px; font-family: var(--doc); font-size: 15px; line-height: 1.75;
     }
-    .error-box.visible { display: block; }
-    .error-box .error-title { font-weight: 700; margin-bottom: 0.3rem; }
-    .error-box .error-tip  { font-size: 0.8rem; color: #b91c1c; margin-top: 0.4rem; }
+    .paper h2 { text-align: center; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 24px; }
+    .doc-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .hl {
+      display: block; position: relative; margin: 16px 0 18px; padding: 10px 12px 8px; border-radius: 4px;
+      border-left: 3px solid; cursor: pointer; color: inherit; white-space: pre-wrap;
+    }
+    .hl.high { background: var(--high-bg); border-color: var(--high); }
+    .hl.medium { background: var(--med-bg); border-color: var(--med); }
+    .hl.low { background: var(--low-bg); border-color: var(--low); }
+    .hl:hover { filter: brightness(.98); }
+    .hl-tag {
+      position: absolute; top: -9px; right: 8px; font-family: var(--ui); font-size: 10.5px; font-weight: 600; line-height: 1;
+      padding: 3px 7px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+    }
 
-    .divider { border: none; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }
-    .how-it-works { font-size: 0.78rem; color: #94a3b8; }
-    .how-it-works ol { padding-left: 1.2rem; margin-top: 0.4rem; line-height: 1.8; }
-    .disclaimer {
-      margin-top: 1rem;
-      padding: 0.65rem 0.85rem;
-      background: #fff7ed;
-      border: 1px solid #fdba74;
-      border-radius: 8px;
-      font-size: 0.75rem;
-      color: #9a3412;
-      line-height: 1.45;
+    .summary, .cards { max-width: 820px; margin: 0 auto; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+    .panel h3 { font-size: 15px; margin-bottom: 10px; }
+    .verdict { font-size: 15px; line-height: 1.6; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .stat { text-align: center; padding: 10px; border-radius: 10px; background: #f7f8fa; }
+    .stat .n { font-size: 24px; font-weight: 700; }
+    .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    table.types { width: 100%; border-collapse: collapse; }
+    table.types th, table.types td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+    table.types th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .disclaimer { font-size: 12.5px; color: #8a4b12; background: #fff7ed; border: 1px solid #fcd9b6; }
+
+    .clause-card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid; border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+    .clause-card.high { border-left-color: var(--high); }
+    .clause-card.medium { border-left-color: var(--med); }
+    .clause-card.low { border-left-color: var(--low); }
+    .clause-card.flash { animation: flash 1.4s ease-out; }
+    @keyframes flash { from { box-shadow: 0 0 0 4px #c7d2fe; } to { box-shadow: 0 0 0 0 transparent; } }
+    .chips { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .chip { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; letter-spacing: .03em; }
+    .chip.type { background: var(--accent-soft); color: var(--accent); }
+    .chip.high { background: var(--high-bg); color: var(--high); }
+    .chip.medium { background: var(--med-bg); color: var(--med); }
+    .chip.low { background: var(--low-bg); color: var(--low); }
+    .clause-text { font-family: var(--doc); font-size: 14.5px; line-height: 1.65; padding: 10px 12px; background: #f9fafb; border-radius: 6px; }
+    .label { margin: 12px 0 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: #f7f8fa; }
+    .pill.map { border-color: #a5b4fc; background: var(--accent-soft); color: #3730a3; font-weight: 600; }
+    .explain { line-height: 1.6; color: #374151; }
+    .action { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: var(--low-bg); border: 1px solid var(--low-line); color: #1d5a37; }
+
+    /* v2 panel (markup from /v2.js) */
+    .v2-box { margin-top: 12px; }
+    .v2-btn { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; font-weight: 600; }
+    .v2-btn:hover { background: #4338ca; }
+    .v2-btn:disabled { background: var(--faint); cursor: progress; }
+    .v2-result:empty { display: none; }
+    .v2-result { margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); border: 1px solid #c7d2fe; line-height: 1.55; }
+    .v2-result.refused { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+    .v2-result.error { background: var(--high-bg); border-color: var(--high-line); color: var(--high); }
+    .v2-head { font-weight: 700; margin-bottom: 4px; }
+    .v2-meta { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .v2-risk { margin: 8px 0; }
+    .v2-quote { margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--panel); font-family: var(--doc); font-style: italic; }
+    .v2-quote-label { display: block; font-family: var(--ui); font-style: normal; font-size: 11.5px; color: var(--accent); }
+    .v2-checks { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+    /* Right: insights */
+    .right h2 { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    .cap { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .score { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: center; }
+    .ring { position: relative; width: 92px; height: 92px; }
+    .ring svg { width: 92px; height: 92px; transform: rotate(-90deg); }
+    .ring .num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+    .ring .num b { font-size: 26px; line-height: 1; }
+    .ring .num span { font-size: 11px; color: var(--muted); }
+    .level { font-family: var(--doc); font-size: 20px; font-weight: 700; margin: 2px 0 4px; }
+    .level.High { color: var(--high); } .level.Medium { color: var(--med); } .level.Low { color: var(--low); }
+    .score .name { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+    .note { margin-top: 10px; font-size: 11.5px; color: var(--faint); line-height: 1.4; }
+    .bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #eef0f3; margin: 10px 0 8px; }
+    .bar i { display: block; height: 100%; }
+    .bar .high, .dot.high { background: var(--high); } .bar .medium, .dot.medium { background: #d99a1e; } .bar .low, .dot.low { background: var(--low); }
+    .legend-row { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+    .row-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .issues, .missing { list-style: none; margin-top: 10px; }
+    .issues li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; line-height: 1.45; }
+    .issues li:first-child { border-top: 0; }
+    .issues li:hover .issue-text { color: var(--accent); }
+    .issues .n { width: 22px; height: 22px; border-radius: 50%; background: var(--high-bg); color: var(--high); font-size: 11px; font-weight: 700; display: grid; place-content: center; }
+    .issues .n.medium { background: var(--med-bg); color: var(--med); }
+    .issue-text b { display: block; font-size: 12px; }
+    .missing li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; padding: 7px 0; line-height: 1.4; }
+    .missing .x { color: var(--high); font-weight: 700; }
+    .missing small { display: block; color: var(--muted); font-size: 12px; }
+    .ok { color: var(--low); margin-top: 8px; }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; height: auto; }
+      .left, .right { border: 0; }
+      .center { overflow: visible; }
+      .view { overflow: visible; }
     }
-    .export-links {
-      margin-top: 0.75rem;
-      font-size: 0.78rem;
-      color: #64748b;
+    @media (max-width: 640px) {
+      .paper { padding: 24px 18px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .view { padding: 14px; }
     }
-    .export-links a { color: #6366f1; text-decoration: none; margin-right: 0.75rem; }
-    .export-links a:hover { text-decoration: underline; }
+    @media (prefers-reduced-motion: reduce) { .clause-card.flash { animation: none; } }
+    @media print {
+      .left, .right, .toolbar, .v2-btn { display: none !important; }
+      .app { display: block; height: auto; }
+      .view { overflow: visible; padding: 0; }
+      .paper { border: 0; box-shadow: none; }
+    }
   </style>
 </head>
 <body>
-<div class="card">
-  <div class="logo">Legal<span>Lens</span></div>
-  <div class="subtitle">Indian Contract Act 1872 · Clause risk analysis in seconds</div>
-
-  <form id="upload-form" enctype="multipart/form-data">
-    <div class="drop-zone" id="drop-zone">
-      <input type="file" name="contract" id="file-input" accept=".pdf,.txt" />
-      <div class="drop-icon">📄</div>
-      <div class="drop-text"><strong>Click to upload</strong> or drag &amp; drop</div>
-      <div class="drop-hint">Commercial contracts only (not resumes or profiles) · PDF or TXT · max 10 MB</div>
+<div class="app">
+  <aside class="left" aria-label="Documents">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".pdf,.txt" multiple hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M7 18a4.5 4.5 0 0 1-.9-8.9A6 6 0 0 1 17.7 8 4 4 0 0 1 17 18"/><path d="M12 12v8M8.5 15.5 12 12l3.5 3.5"/>
+      </svg>
+      <div class="title">Drop contracts here or <u>browse</u></div>
+      <div class="hint">PDF or TXT, up to 10 MB each</div>
+    </label>
+    <button class="btn-secondary" id="sample" type="button">Try the sample contract</button>
+    <div class="doc-count">
+      <span id="docCount">0 documents</span>
+      <button class="link-btn" id="clearAll" type="button" hidden>Clear all</button>
     </div>
+    <ul class="docs" id="docs"></ul>
+  </aside>
 
-    <div class="file-chosen" id="file-chosen">
-      ✅ <span id="file-name"></span>
+  <main class="center">
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="Views">
+        <button class="tab" role="tab" data-tab="document" aria-selected="true">Document</button>
+        <button class="tab" role="tab" data-tab="summary" aria-selected="false">Summary</button>
+        <button class="tab" role="tab" data-tab="review" aria-selected="false">Clause Review</button>
+      </div>
+      <div class="tools">
+        <span class="legend" id="legend"></span>
+        <button type="button" id="dlJson" hidden>Download JSON</button>
+        <button type="button" id="print" hidden>Print</button>
+      </div>
     </div>
+    <div class="view" id="view" aria-live="polite">
+      <div class="empty">
+        <h1>Statute-grounded contract review</h1>
+        <p>Upload an Indian commercial contract. Each clause is classified, matched to the section of the
+          Indian Contract Act that governs it, and flagged by risk. Run the verified LLM (v2) on any clause
+          for a deeper, citation-checked analysis.</p>
+      </div>
+    </div>
+  </main>
 
-    <button class="btn" id="submit-btn" type="submit" disabled>Analyse Contract</button>
-  </form>
-
-  <button class="btn-demo" id="demo-btn" type="button">Try a sample contract →</button>
-
-  <!-- Step-list progress panel (shown while pipeline runs) -->
-  <div class="progress" id="progress">
-    <div class="progress-label">Analysing…</div>
-    <ul class="step-list" id="step-list">
-      <li class="step-item" data-step="0">
-        <span class="step-icon"><span class="step-dot">·</span></span>
-        Segmenting clauses
-      </li>
-      <li class="step-item" data-step="1">
-        <span class="step-icon"><span class="step-dot">·</span></span>
-        Classifying clause types
-      </li>
-      <li class="step-item" data-step="2">
-        <span class="step-icon"><span class="step-dot">·</span></span>
-        Retrieving ICA 1872 statutes
-      </li>
-      <li class="step-item" data-step="3">
-        <span class="step-icon"><span class="step-dot">·</span></span>
-        Generating risk report
-      </li>
-    </ul>
-  </div>
-
-  <div class="error-box" id="error-box">
-    <div class="error-title" id="error-title">Something went wrong.</div>
-    <div id="error-msg"></div>
-    <div class="error-tip" id="error-tip"></div>
-  </div>
-
-  <hr class="divider"/>
-  <div class="how-it-works">
-    <strong>How it works</strong>
-    <ol>
-      <li>Upload your contract (PDF or plain text)</li>
-      <li>Clauses are extracted and classified by type &amp; risk</li>
-      <li>Relevant ICA 1872 statutes are retrieved</li>
-      <li>A full risk report is generated instantly</li>
-    </ol>
-  </div>
-
-  <div class="disclaimer">
-    <strong>Disclaimer:</strong> This tool provides automated, informational contract analysis only.
-    It is not legal advice and does not create an attorney-client relationship.
-    Always consult a qualified lawyer before signing or relying on any contract.
-  </div>
-
-  {% if not public %}
-  <div class="export-links">
-    After an analysis: <a href="/report" target="_blank">Last HTML report</a>
-    · <a href="/export/json">Download JSON</a>
-  </div>
-  {% endif %}
+  <aside class="right" aria-label="Insights">
+    <h2>Insights</h2>
+    <div id="insights"><div class="card note">Insights appear here after a contract is analysed.</div></div>
+  </aside>
 </div>
 
+<script src="/v2.js"></script>
 <script>
-  const dropZone   = document.getElementById('drop-zone');
-  const fileInput  = document.getElementById('file-input');
-  const fileChosen = document.getElementById('file-chosen');
-  const fileName   = document.getElementById('file-name');
-  const submitBtn  = document.getElementById('submit-btn');
-  const demoBtn    = document.getElementById('demo-btn');
-  const progress   = document.getElementById('progress');
-  const stepItems  = document.querySelectorAll('.step-item');
-  const errorBox   = document.getElementById('error-box');
-  const errorTitle = document.getElementById('error-title');
-  const errorMsg   = document.getElementById('error-msg');
-  const errorTip   = document.getElementById('error-tip');
-  const form       = document.getElementById('upload-form');
+(function () {
+  var MAX_BYTES = 10 * 1024 * 1024;
+  var EMPTY = document.querySelector(".empty");
+  var state = { docs: [], active: null, tab: "document" };
+  var queue = Promise.resolve();
+  var nextId = 1;
 
-  const STEP_MS = 2400; // ms per step while waiting
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function riskCls(r) { return String(r || "MEDIUM").toLowerCase(); }
+  function words(t) { return String(t || "").replace(/([a-z])([A-Z])/g, "$1 $2"); }
+  function size(b) { return b < 1024 ? b + " B" : b < 1048576 ? (b / 1024).toFixed(1) + " KB" : (b / 1048576).toFixed(1) + " MB"; }
+  function active() { return state.docs.find(function (d) { return d.id === state.active; }) || null; }
 
-  function setStepActive(idx) {
-    stepItems.forEach((item, i) => {
-      item.classList.remove('active', 'done');
-      const icon = item.querySelector('.step-icon');
-      if (i < idx) {
-        item.classList.add('done');
-        icon.innerHTML = '✓';
-      } else if (i === idx) {
-        item.classList.add('active');
-        icon.innerHTML = '<span class="step-spinner"></span>';
-      } else {
-        icon.innerHTML = '<span class="step-dot">·</span>';
-      }
+  // ----- documents -----
+  function addDoc(doc) {
+    state.docs.push(doc);
+    state.active = doc.id;
+    renderAll();
+  }
+  function analyse(doc, request) {
+    queue = queue.then(function () {
+      return request().then(function (r) {
+        return r.json().catch(function () { return { error: "HTTP " + r.status }; }).then(function (j) {
+          if (!r.ok || j.error) throw new Error(j.error || "HTTP " + r.status);
+          doc.data = j; doc.status = "done";
+        });
+      }).catch(function (e) { doc.status = "error"; doc.error = e.message; })
+        .then(renderAll);
+    });
+  }
+  function addFiles(files) {
+    Array.prototype.forEach.call(files, function (f) {
+      var doc = { id: nextId++, name: f.name, size: f.size, status: "loading" };
+      if (!/\.(pdf|txt)$/i.test(f.name)) { doc.status = "error"; doc.error = "Only PDF and TXT files are supported."; addDoc(doc); return; }
+      if (f.size > MAX_BYTES) { doc.status = "error"; doc.error = "File is larger than 10 MB."; addDoc(doc); return; }
+      addDoc(doc);
+      analyse(doc, function () {
+        var fd = new FormData(); fd.append("contract", f);
+        return fetch("/api/analyse", { method: "POST", body: fd });
+      });
     });
   }
 
-  function resetSteps() {
-    stepItems.forEach(item => {
-      item.classList.remove('active', 'done');
-      item.querySelector('.step-icon').innerHTML = '<span class="step-dot">·</span>';
+  // ----- left pane -----
+  function renderList() {
+    var ul = document.getElementById("docs");
+    ul.replaceChildren();
+    state.docs.forEach(function (d) {
+      var li = el("li", "doc" + (d.id === state.active ? " active" : ""));
+      li.tabIndex = 0;
+      li.setAttribute("aria-current", d.id === state.active ? "true" : "false");
+      li.appendChild(el("div", "icon"));
+      var mid = el("div");
+      mid.appendChild(el("div", "name", d.name)).title = d.name;
+      var sub = d.status === "loading" ? "Analysing..." : d.status === "error" ? "Failed" :
+        (d.data.insights.level + " risk · " + d.data.insights.total + " clauses");
+      mid.appendChild(el("div", "sub", (d.size ? size(d.size) + " · " : "") + sub));
+      li.appendChild(mid);
+      var x = el("button", "remove", "×");
+      x.type = "button"; x.setAttribute("aria-label", "Remove " + d.name);
+      x.addEventListener("click", function (ev) { ev.stopPropagation(); removeDoc(d.id); });
+      li.appendChild(x);
+      li.addEventListener("click", function () { state.active = d.id; renderAll(); });
+      li.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { state.active = d.id; renderAll(); } });
+      ul.appendChild(li);
     });
+    var n = state.docs.length;
+    document.getElementById("docCount").textContent = n + (n === 1 ? " document" : " documents");
+    document.getElementById("clearAll").hidden = n === 0;
+  }
+  function removeDoc(id) {
+    state.docs = state.docs.filter(function (d) { return d.id !== id; });
+    if (state.active === id) state.active = state.docs.length ? state.docs[state.docs.length - 1].id : null;
+    renderAll();
   }
 
-  function showProgress() {
-    resetSteps();
-    progress.classList.add('visible');
-    setStepActive(0);
-    let step = 0;
-    const ticker = setInterval(() => {
-      step = Math.min(step + 1, stepItems.length - 1);
-      setStepActive(step);
-    }, STEP_MS);
-    return ticker;
+  // ----- center pane -----
+  function renderView() {
+    var view = document.getElementById("view");
+    var d = active();
+    var ready = d && d.status === "done";
+    document.getElementById("dlJson").hidden = !ready;
+    document.getElementById("print").hidden = !ready;
+    document.getElementById("legend").replaceChildren();
+    if (!d) { view.replaceChildren(EMPTY); return; }
+    view.replaceChildren();
+    if (d.status === "loading") { view.appendChild(el("div", "status", "Analysing " + d.name + "...")); return; }
+    if (d.status === "error") { view.appendChild(el("div", "status error", d.error)); return; }
+    var c = d.data.insights.counts;
+    var lg = document.getElementById("legend");
+    lg.appendChild(el("b", null, "HIGHLIGHTS "));
+    lg.appendChild(document.createTextNode(c.HIGH + " high · " + c.MEDIUM + " med · " + c.LOW + " low"));
+    if (state.tab === "document") view.appendChild(documentView(d.data));
+    else if (state.tab === "summary") view.appendChild(summaryView(d.data));
+    else view.appendChild(reviewView(d.data));
   }
 
-  function hideProgress(ticker) {
-    clearInterval(ticker);
-    progress.classList.remove('visible');
-    resetSteps();
+  function documentView(data) {
+    var paper = el("article", "paper");
+    paper.appendChild(el("h2", null, data.contract_name));
+    var body = el("div", "doc-text");
+    var text = data.text, pos = 0;
+    data.clauses.slice().sort(function (a, b) { return a.start - b.start; }).forEach(function (c) {
+      if (typeof c.start !== "number" || c.start < pos || c.end > text.length) return;
+      var slice = text.slice(c.start, c.end);
+      var lead = slice.length - slice.replace(/^\s+/, "").length;
+      var core = slice.trim();
+      // highlights are blocks, so newlines next to them would only add blank lines
+      var gap = text.slice(pos, c.start + lead).replace(/^\n+|\n+$/g, "");
+      if (gap) body.appendChild(document.createTextNode(gap));
+      var mark = el("div", "hl " + riskCls(c.risk_level));
+      mark.tabIndex = 0;
+      mark.setAttribute("role", "button");
+      mark.setAttribute("aria-label", words(c.clause_type) + ", " + riskCls(c.risk_level) + " risk. Open in clause review.");
+      mark.appendChild(el("span", "hl-tag", words(c.clause_type) + " · " + riskCls(c.risk_level)));
+      mark.appendChild(document.createTextNode(core));
+      mark.addEventListener("click", function () { openClause(c.clause_id); });
+      mark.addEventListener("keydown", function (ev) { if (ev.key === "Enter") openClause(c.clause_id); });
+      body.appendChild(mark);
+      pos = c.start + lead + core.length;
+    });
+    body.appendChild(document.createTextNode(text.slice(pos).replace(/^\n+/, "")));
+    paper.appendChild(body);
+    return paper;
   }
 
-  function showError(title, msg, tip) {
-    errorTitle.textContent = title;
-    errorMsg.textContent   = msg || '';
-    errorTip.textContent   = tip || '';
-    errorBox.classList.add('visible');
+  function summaryView(data) {
+    var ins = data.insights, wrap = el("div", "summary");
+    var p1 = el("div", "panel");
+    p1.appendChild(el("h3", null, data.contract_name));
+    var verdict = {
+      High: "This contract has significant risk areas. Several clauses carry high financial or legal exposure; legal review is strongly recommended before signing.",
+      Medium: "This contract has moderate risk areas. Consider negotiating the flagged clauses before signing.",
+      Low: "This contract appears relatively low-risk. A final legal review is still advisable."
+    }[ins.level];
+    p1.appendChild(el("p", "verdict", verdict));
+    wrap.appendChild(p1);
+    var p2 = el("div", "panel"), grid = el("div", "stats");
+    [["Clauses", ins.total], ["High risk", ins.counts.HIGH], ["Medium risk", ins.counts.MEDIUM], ["Low risk", ins.counts.LOW]]
+      .forEach(function (s) { var b = el("div", "stat"); b.appendChild(el("div", "n", s[1])); b.appendChild(el("div", "l", s[0])); grid.appendChild(b); });
+    p2.appendChild(grid); wrap.appendChild(p2);
+    var p3 = el("div", "panel"); p3.appendChild(el("h3", null, "Clause types"));
+    var t = el("table", "types"), hr = el("tr");
+    hr.appendChild(el("th", null, "Type")); hr.appendChild(el("th", null, "Count")); hr.appendChild(el("th", null, "Highest risk"));
+    t.appendChild(hr);
+    var by = {};
+    data.clauses.forEach(function (c) {
+      var k = c.clause_type; by[k] = by[k] || { n: 0, r: "LOW" }; by[k].n++;
+      if (c.risk_level === "HIGH" || (c.risk_level === "MEDIUM" && by[k].r === "LOW")) by[k].r = c.risk_level;
+    });
+    Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; }).forEach(function (k) {
+      var tr = el("tr"); tr.appendChild(el("td", null, words(k))); tr.appendChild(el("td", null, by[k].n));
+      var td = el("td"); td.appendChild(el("span", "chip " + riskCls(by[k].r), by[k].r)); tr.appendChild(td); t.appendChild(tr);
+    });
+    p3.appendChild(t); wrap.appendChild(p3);
+    wrap.appendChild(el("div", "panel disclaimer", data.disclaimer));
+    return wrap;
   }
 
-  function clearError() {
-    errorBox.classList.remove('visible');
-  }
-
-  function openReport(html) {
-    // Open this response itself: /report is the server's last analysis, which may be another visitor's.
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    if (!window.open(url, '_blank')) window.location.href = url;  // popup blocked
-  }
-
-  // File picker
-  fileInput.addEventListener('change', () => {
-    if (fileInput.files.length) {
-      fileName.textContent = fileInput.files[0].name;
-      fileChosen.classList.add('visible');
-      submitBtn.disabled = false;
-    }
-  });
-
-  // Drag & drop
-  dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-  dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('drag-over'));
-  dropZone.addEventListener('drop', e => {
-    e.preventDefault();
-    dropZone.classList.remove('drag-over');
-    if (e.dataTransfer.files.length) {
-      fileInput.files = e.dataTransfer.files;
-      fileName.textContent = e.dataTransfer.files[0].name;
-      fileChosen.classList.add('visible');
-      submitBtn.disabled = false;
-    }
-  });
-
-  // Upload & analyse
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    clearError();
-    submitBtn.disabled = true;
-    demoBtn.disabled   = true;
-    const ticker = showProgress();
-
-    try {
-      const resp = await fetch('/analyse', { method: 'POST', body: new FormData(form) });
-      hideProgress(ticker);
-
-      if (resp.status === 422) {
-        const msg = (await resp.text()).trim();
-        const isGate = msg.includes('does not appear to be a legal contract');
-        showError(
-          isGate ? 'Not a contract' : 'No clauses found',
-          msg || 'The file was processed but no contract clauses could be extracted.',
-          isGate
-            ? 'Upload a commercial agreement (MSA, NDA, employment contract, etc.). Resumes and LinkedIn profiles are not supported.'
-            : 'Check that the file contains readable contract text (not a scanned image). Try the sample contract to confirm the pipeline is working.'
-        );
-      } else if (!resp.ok) {
-        const msg = await resp.text();
-        showError('Analysis failed', msg || 'An unexpected error occurred.', 'Try re-uploading the file or use the sample contract.');
-      } else {
-        openReport(await resp.text());
+  function reviewView(data) {
+    var wrap = el("div", "cards");
+    data.clauses.forEach(function (c) {
+      var card = el("section", "clause-card " + riskCls(c.risk_level));
+      card.id = "clause-" + c.clause_id;
+      var chips = el("div", "chips");
+      chips.appendChild(el("span", "chip type", words(c.clause_type)));
+      chips.appendChild(el("span", "chip " + riskCls(c.risk_level), c.risk_level));
+      card.appendChild(chips);
+      card.appendChild(el("div", "clause-text", c.clause_text));
+      if (c.sections.length) {
+        card.appendChild(el("div", "label", "Relevant statute sections"));
+        var pills = el("div", "pills");
+        c.sections.forEach(function (s) {
+          var p = el("span", "pill" + (s.source === "statute_map" ? " map" : ""), s.section_id.replace("_S", " S."));
+          p.title = s.title + (s.source === "statute_map" ? " (curated statute map)" : " (" + s.source + ")");
+          pills.appendChild(p);
+        });
+        card.appendChild(pills);
       }
-    } catch (err) {
-      hideProgress(ticker);
-      showError('Network error', err.message, 'Make sure the server is running on port 5000.');
-    } finally {
-      submitBtn.disabled = false;
-      demoBtn.disabled   = false;
+      card.appendChild(el("div", "label", "Analysis"));
+      card.appendChild(el("p", "explain", c.explanation));
+      var act = el("div", "action");
+      act.appendChild(el("b", null, "Recommended action: ")); act.appendChild(document.createTextNode(c.action));
+      card.appendChild(act);
+      var box = el("div", "v2-box");
+      var btn = el("button", "v2-btn", "Analyse with v2 (verified LLM)"); btn.type = "button";
+      box.appendChild(btn);
+      var res = el("div", "v2-result"); res.setAttribute("aria-live", "polite");
+      box.appendChild(res);
+      card.appendChild(box);
+      wrap.appendChild(card);
+    });
+    return wrap;
+  }
+
+  function openClause(id) {
+    setTab("review");
+    var card = document.getElementById("clause-" + id);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+    card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+  }
+
+  // ----- right pane -----
+  function renderInsights() {
+    var box = document.getElementById("insights");
+    box.replaceChildren();
+    var d = active();
+    if (!d || d.status !== "done") {
+      box.appendChild(el("div", "card note", d && d.status === "loading" ? "Analysing..." : "Insights appear here after a contract is analysed."));
+      return;
     }
-  });
+    var ins = d.data.insights;
 
-  // Demo button
-  demoBtn.addEventListener('click', async () => {
-    clearError();
-    submitBtn.disabled = true;
-    demoBtn.disabled   = true;
-    const ticker = showProgress();
+    var c1 = el("div", "card"), sc = el("div", "score"), ring = el("div", "ring");
+    var R = 40, C = 2 * Math.PI * R, colour = { High: "#b42330", Medium: "#d99a1e", Low: "#2c7a4b" }[ins.level];
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 92 92"); svg.setAttribute("aria-hidden", "true");
+    [["#eef0f3", C], [colour, C * ins.score / 100]].forEach(function (s) {
+      var circ = document.createElementNS(ns, "circle");
+      circ.setAttribute("cx", 46); circ.setAttribute("cy", 46); circ.setAttribute("r", R);
+      circ.setAttribute("fill", "none"); circ.setAttribute("stroke", s[0]); circ.setAttribute("stroke-width", 8);
+      circ.setAttribute("stroke-linecap", "round"); circ.setAttribute("stroke-dasharray", s[1] + " " + C);
+      svg.appendChild(circ);
+    });
+    ring.appendChild(svg);
+    var num = el("div", "num"); num.appendChild(el("b", null, ins.score)); num.appendChild(el("span", null, "/100"));
+    ring.appendChild(num); sc.appendChild(ring);
+    var meta = el("div");
+    meta.appendChild(el("div", "cap", "Overall risk"));
+    meta.appendChild(el("div", "level " + ins.level, ins.level));
+    meta.appendChild(el("div", "name", d.data.contract_name));
+    sc.appendChild(meta); c1.appendChild(sc);
+    c1.appendChild(el("p", "note", "Heuristic score: share of high-risk (x3) and medium-risk (x1) clauses. Not a legal judgement."));
+    box.appendChild(c1);
 
-    try {
-      const resp = await fetch('/demo');
-      hideProgress(ticker);
+    var c2 = el("div", "card"), head = el("div", "row-head");
+    head.appendChild(el("span", "cap", "Clause distribution")); head.appendChild(el("span", "cap", ins.total + " total"));
+    c2.appendChild(head);
+    var bar = el("div", "bar"), legend = el("div", "legend-row");
+    [["HIGH", "high"], ["MEDIUM", "medium"], ["LOW", "low"]].forEach(function (k) {
+      var n = ins.counts[k[0]];
+      if (n) { var seg = el("i", k[1]); seg.style.width = (100 * n / ins.total) + "%"; bar.appendChild(seg); }
+      var item = el("span"); item.appendChild(el("i", "dot " + k[1])); item.appendChild(document.createTextNode(n + " " + k[1]));
+      legend.appendChild(item);
+    });
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", ins.counts.HIGH + " high, " + ins.counts.MEDIUM + " medium, " + ins.counts.LOW + " low risk clauses");
+    c2.appendChild(bar); c2.appendChild(legend); box.appendChild(c2);
 
-      if (!resp.ok) {
-        const msg = await resp.text();
-        showError('Demo failed', msg || 'Could not run the sample contract.', '');
-      } else {
-        openReport(await resp.text());
-      }
-    } catch (err) {
-      hideProgress(ticker);
-      showError('Network error', err.message, '');
-    } finally {
-      submitBtn.disabled = false;
-      demoBtn.disabled   = false;
+    var c3 = el("div", "card");
+    c3.appendChild(el("h3", null, "Top issues"));
+    var ol = el("ul", "issues");
+    ins.top_issues.forEach(function (t, i) {
+      var li = el("li"); li.tabIndex = 0;
+      li.appendChild(el("span", "n " + riskCls(t.risk_level), i + 1));
+      var tx = el("div", "issue-text"); tx.appendChild(el("b", null, words(t.clause_type))); tx.appendChild(document.createTextNode(t.action));
+      li.appendChild(tx);
+      li.addEventListener("click", function () { openClause(t.clause_id); });
+      li.addEventListener("keydown", function (ev) { if (ev.key === "Enter") openClause(t.clause_id); });
+      ol.appendChild(li);
+    });
+    if (!ins.top_issues.length) c3.appendChild(el("p", "ok", "No high- or medium-risk clauses."));
+    else c3.appendChild(ol);
+    box.appendChild(c3);
+
+    var c4 = el("div", "card"), mh = el("div", "row-head");
+    mh.appendChild(el("h3", null, "Missing clauses")); mh.appendChild(el("span", "cap", ins.missing.length + " missing"));
+    c4.appendChild(mh);
+    if (!ins.missing.length) c4.appendChild(el("p", "ok", "All 8 standard clauses are present."));
+    else {
+      var ul = el("ul", "missing");
+      ins.missing.forEach(function (m) {
+        var li = el("li"); li.appendChild(el("span", "x", "×"));
+        var t = el("div", null, m.label); t.appendChild(el("small", null, m.why)); li.appendChild(t); ul.appendChild(li);
+      });
+      c4.appendChild(ul);
     }
+    box.appendChild(c4);
+  }
+
+  // ----- tabs, wiring -----
+  function setTab(name) {
+    state.tab = name;
+    document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", String(t.dataset.tab === name)); });
+    renderView();
+  }
+  function renderAll() { renderList(); renderView(); renderInsights(); }
+
+  document.querySelectorAll(".tab").forEach(function (t) { t.addEventListener("click", function () { setTab(t.dataset.tab); }); });
+  var input = document.getElementById("file"), drop = document.getElementById("drop");
+  input.addEventListener("change", function () { addFiles(input.files); input.value = ""; });
+  ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+  document.getElementById("sample").addEventListener("click", function () {
+    var doc = { id: nextId++, name: "Master Service Agreement (Demo)", size: 0, status: "loading" };
+    addDoc(doc);
+    analyse(doc, function () { return fetch("/api/demo"); });
   });
+  document.getElementById("clearAll").addEventListener("click", function () { state.docs = []; state.active = null; renderAll(); });
+  document.getElementById("print").addEventListener("click", function () { window.print(); });
+  document.getElementById("dlJson").addEventListener("click", function () {
+    var d = active(); if (!d || !d.data) return;
+    var url = URL.createObjectURL(new Blob([JSON.stringify(d.data, null, 2)], { type: "application/json" }));
+    var a = el("a"); a.href = url; a.download = d.name.replace(/\.[^.]+$/, "") + "_analysis.json"; a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+})();
 </script>
 </body>
 </html>

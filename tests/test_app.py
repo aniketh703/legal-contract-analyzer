@@ -71,3 +71,28 @@ def test_report_has_v2_button_and_script():
     html = generate_report([{"clause_id": "c1", "clause_text": NONCOMPETE, "clause_type": "NonCompete",
                              "risk_level": "HIGH", "retrieved_sections": []}])
     assert 'class="v2-btn"' in html and "/v2/clause" in html and "innerHTML" not in html
+
+
+# --- JSON API for the three-pane UI ------------------------------------------
+
+def test_api_demo_returns_all_clauses_with_positions(client, monkeypatch):
+    import pipeline.pipeline as pp
+    monkeypatch.setattr(pp, "classify_clauses",
+                        lambda cl, use_embeddings=True: [dict(x, clause_type="Termination", risk_level="MEDIUM") for x in cl])
+    j = client.get("/api/demo").get_json()
+    assert len(j["clauses"]) == 12                       # incl. the short 8.1, 9.1, 9.2 clauses
+    for cl in j["clauses"]:
+        assert j["text"][cl["start"]:cl["end"]].strip().startswith(cl["clause_text"][:12])
+    assert j["insights"]["total"] == 12 and "disclaimer" in j
+
+
+def test_api_analyse_rejects_missing_and_wrong_type(client):
+    import io
+    assert client.post("/api/analyse").status_code == 400
+    resp = client.post("/api/analyse", data={"contract": (io.BytesIO(b"x"), "a.docx")})
+    assert resp.status_code == 400 and "PDF" in resp.get_json()["error"]
+
+
+def test_v2_script_served(client):
+    resp = client.get("/v2.js")
+    assert resp.status_code == 200 and resp.mimetype == "application/javascript" and b"/v2/clause" in resp.data

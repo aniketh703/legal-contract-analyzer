@@ -517,8 +517,11 @@ _V2_SCRIPT = r"""
       " dropped by the grounding check · citations outside the evidence: " + c.citations_unsupported));
   }
 
-  document.querySelectorAll(".v2-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
+  // Delegated, so buttons the web app adds after load work too (the app serves this file at /v2.js).
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest && ev.target.closest(".v2-btn");
+    if (!btn || btn.disabled) return;
+    (function () {
       var card = btn.closest(".clause-card");
       var out = card.querySelector(".v2-result");
       var text = card.querySelector(".clause-text").textContent;
@@ -556,7 +559,7 @@ _V2_SCRIPT = r"""
           btn.disabled = false;
           btn.textContent = "Run v2 again";
         });
-    });
+    })();
   });
 })();
 """

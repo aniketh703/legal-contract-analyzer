@@ -11,6 +11,8 @@ Routes:
     GET  /export/json — Last analysis.json download
     GET  /demo       — Built-in sample contract
     POST /v2/clause  — v2 verified-LLM analysis of one clause (JSON in/out)
+    POST /api/analyse, GET /api/demo — analysis as JSON for the web UI (nothing written to disk)
+    GET  /v2.js      — script behind the "Analyse with v2" buttons
 
 Run:
     python app/main.py
@@ -38,8 +40,11 @@ from flask import Flask, jsonify, render_template, request, Response, send_file
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from pipeline.pipeline import run_pipeline
+from pipeline.pipeline import analyse_contract, run_pipeline
 from pipeline.document_gate import CONTRACT_GATE_MESSAGE
+from pipeline.disclaimer import LEGAL_DISCLAIMER_TEXT
+from pipeline.generator import _V2_SCRIPT
+from pipeline.insights import _plain, build_insights, clause_view
 from pipeline.classifier import classify_clauses
 from pipeline.retriever import ARTIFACT_CACHE, retrieve_statutes
 from pipeline.llm_client import LLMError, client_from_env
@@ -241,6 +246,48 @@ def demo():
         artifact_dir=ARTIFACT_DIR,
     )
     return Response(html, mimetype="text/html")
+
+
+def _analysis_json(res: dict):
+    """JSON for the web UI. Nothing is written to disk, so one visitor never sees another's contract."""
+    if res["error"]:
+        return jsonify({"error": _plain(res["error"])}), 422
+    return jsonify({
+        "contract_name": res["contract_name"],
+        "text": res["text"],
+        "clauses": [clause_view(c) for c in res["clauses"]],
+        "insights": build_insights(res["clauses"]),
+        "disclaimer": LEGAL_DISCLAIMER_TEXT,
+    })
+
+
+@app.route("/api/analyse", methods=["POST"])
+def api_analyse():
+    file = request.files.get("contract")
+    if not file or not file.filename:
+        return jsonify({"error": "No file uploaded."}), 400
+    if not _allowed(file.filename):
+        return jsonify({"error": "Only PDF and TXT files are supported."}), 400
+    with tempfile.NamedTemporaryFile(suffix=Path(file.filename).suffix.lower(), delete=False) as tmp:
+        file.save(tmp.name)
+        tmp_path = tmp.name
+    try:
+        return _analysis_json(analyse_contract(path=tmp_path, contract_name=file.filename))
+    except Exception as e:
+        app.logger.error(f"Pipeline error: {e}", exc_info=True)
+        return jsonify({"error": f"Analysis failed: {e}"}), 500
+    finally:
+        os.unlink(tmp_path)
+
+
+@app.route("/api/demo")
+def api_demo():
+    return _analysis_json(analyse_contract(text=DEMO_CONTRACT, contract_name="Master Service Agreement (Demo)"))
+
+
+@app.route("/v2.js")
+def v2_js():
+    return Response(_V2_SCRIPT, mimetype="application/javascript")
 
 
 MAX_V2_CLAUSE_CHARS = 8000
