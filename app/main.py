@@ -10,6 +10,7 @@ Routes:
     GET  /report     — Last report.html
     GET  /export/json — Last analysis.json download
     GET  /demo       — Built-in sample contract
+    POST /v2/clause  — v2 verified-LLM analysis of one clause (JSON in/out)
 
 Run:
     python app/main.py
@@ -26,6 +27,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import time
 import uuid
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -38,6 +40,10 @@ sys.path.insert(0, str(ROOT))
 
 from pipeline.pipeline import run_pipeline
 from pipeline.document_gate import CONTRACT_GATE_MESSAGE
+from pipeline.classifier import classify_clauses
+from pipeline.retriever import ARTIFACT_CACHE, retrieve_statutes
+from pipeline.llm_client import LLMError, client_from_env
+from pipeline.llm_generator import generate_clause_analysis
 
 app = Flask(__name__, template_folder="templates")
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB limit
@@ -235,6 +241,55 @@ def demo():
         artifact_dir=ARTIFACT_DIR,
     )
     return Response(html, mimetype="text/html")
+
+
+MAX_V2_CLAUSE_CHARS = 8000
+# Which check stopped a refused clause, in pipeline order (keys are GenerationResult.checks counters).
+_REFUSAL_LAYER = {"refused_by_gate": "retrieval gate", "llm_errors": "LLM unavailable",
+                  "invalid_output": "invalid output", "refused_by_model": "model",
+                  "refused_ungrounded": "grounding check"}
+
+
+@app.route("/v2/clause", methods=["POST"])
+def v2_clause():
+    """
+    v2 on one clause: classify and retrieve (same as the report), then the verified LLM generator.
+    Per clause rather than per contract because a local model takes ~30 s per clause.
+    Backend: LCA_LLM_BACKEND, default the local Ollama model.
+    """
+    payload = request.get_json(silent=True) or {}
+    text = payload.get("clause_text")
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({"error": "clause_text is required."}), 400
+    if len(text) > MAX_V2_CLAUSE_CHARS:
+        return jsonify({"error": f"Clause is longer than {MAX_V2_CLAUSE_CHARS} characters."}), 400
+
+    start = time.perf_counter()
+    classified = classify_clauses([{"clause_id": "v2", "clause_text": text}], use_embeddings=True)
+    sections = retrieve_statutes(classified, cache=ARTIFACT_CACHE)[0]["retrieved_sections"]
+    ctype = classified[0].get("clause_type", "Unknown")
+    try:
+        client = client_from_env(os.environ.get("LCA_LLM_BACKEND", "ollama"))
+    except LLMError as exc:
+        return jsonify({"error": str(exc)}), 503
+    res = generate_clause_analysis(text, ctype, sections, client)
+
+    return jsonify({
+        "clause_type": ctype,
+        "sections": [{"section_id": s["section_id"], "title": s.get("title", ""), "source": s.get("source", "")}
+                     for s in sections],
+        "status": res.status,
+        "refusal_reason": res.refusal_reason,
+        "refused_by": next((v for k, v in _REFUSAL_LAYER.items() if res.checks.get(k)), None) if res.refused else None,
+        "risk_level": res.risk_level,
+        "enforceability": res.enforceability,
+        "risks": res.risks,
+        "recommended_action": res.recommended_action,
+        "checks": {k: res.checks.get(k, 0) for k in
+                   ("risks_total", "risks_dropped", "citations_unsupported", "quotes_ungrounded")},
+        "model": res.model,
+        "seconds": round(time.perf_counter() - start, 1),
+    })
 
 
 def _flask_debug() -> bool:

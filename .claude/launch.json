@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "Legal Contract Analyzer (Flask App)",
-      "runtimeExecutable": "python",
+      "runtimeExecutable": "venv/Scripts/python.exe",
       "runtimeArgs": ["app/main.py"],
       "port": 5000
     },
