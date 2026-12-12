@@ -14,15 +14,15 @@ User uploads contract (PDF / TXT)
         │
         ▼
   classifier.py       → adds clause_type + risk_level
-  (Stage 1: TF-IDF + LR ML model — 42 types, trained on CUAD + Indian data
+  (Stage 1: TF-IDF + LR ML model — 47 types, trained on CUAD + Indian data
    Stage 2: keyword rules fallback
    Stage 3: InLegalBERT embedding fallback)
         │
         ▼
   retriever.py        → adds retrieved_sections from ICA 1872 KB
   (statute map +        3-layer hybrid: statute map → FAISS → BM25
-   FAISS + BM25 +       193 ICA sections indexed
-   RRF fusion)
+   FAISS + BM25 +       196 sections indexed (192 ICA + A&C Act
+   RRF fusion)          S.8, S.11 + IT Act S.43A, S.79)
         │
         ▼
   generator.py        → v1: template HTML risk report (no LLM)
@@ -58,20 +58,26 @@ pipeline/
   train_classifier.py train TF-IDF + LR model from labeled CSV data
   segmenter.py        clause segmentation
   retriever.py        ICA 1872 statute retrieval (statute map + FAISS + BM25)
-  generator.py        HTML report generation
+  generator.py        v1: template HTML report generation
+  llm_generator.py    v2: verified LLM generator (citation + quote checks, refusals)
+  llm_client.py       LLM backends: Ollama (local Gemma 4 E4B), Vertex AI
 data/
   raw/                330 Indian Kanoon judgment JSONs (git-ignored)
   processed/          clauses.jsonl — curated clause examples
   legal_contract_clauses.csv  CUAD training data (9.4k labeled clauses) for train_classifier.py
   samples/kanoon_pages/  saved Indian Kanoon pages (search results, a judgment, a fragment view)
   eval/               gold eval set spec + tooling inputs (never used for training)
-  indian_clauses.csv  151 hand-crafted Indian contract examples (Arbitration / Confidentiality / Indemnification)
+  indian_clauses.csv  251 hand-crafted Indian contract examples (8 types CUAD lacks: Arbitration, Confidentiality,
+                      Indemnification, ForceMajeure, GST, StampDuty, SpecificPerformance, DPDP)
   create_indian_clauses.py  script that generates indian_clauses.csv
-knowledge_base/       FAISS index + BM25 index + chunk_registry.json (193 ICA sections)
-evaluation/           evaluate_classifier.py, evaluate_retriever.py, results/
+knowledge_base/       FAISS index + BM25 index + chunk_registry.json (196 sections)
+evaluation/           classifier/retriever evals, compare_analyzers.py (v1 vs v2 on the gold set), results/
 label_studio/         import_tasks.json (212 tasks), prepare_import.py
 models/               tfidf_vectorizer.pkl, clause_classifier.pkl, risk_map.json
-tests/                116 unit tests (pytest)
+mcp_server/           MCP server exposing the pipeline as 3 agent tools
+paper/                IEEE (main.tex) and Springer LNNS (main_springer.tex) papers
+deploy/               Hugging Face Spaces upload script
+tests/                295 tests (pytest)
 notebooks/            exploration notebooks + Colab fine-tune (and its executed copy with outputs)
 docs/report/          project report .docx files and the scripts that built them
 build_knowledge_base.py   one-time KB build script
@@ -106,7 +112,7 @@ Requires the **Indian Contract Act 1872** PDF placed anywhere accessible:
 python build_knowledge_base.py --pdf path\to\indian_contract_act_1872.pdf
 ```
 
-This produces `knowledge_base/chunk_registry.json`, `knowledge_base/faiss_index.bin`, and `knowledge_base/bm25_corpus.pkl` (193 ICA sections indexed).
+This produces `knowledge_base/chunk_registry.json`, `knowledge_base/faiss_index.bin`, and `knowledge_base/bm25_corpus.pkl` (192 ICA sections, plus A&C Act S.8, S.11 and IT Act S.43A, S.79 = 196 sections).
 
 ---
 
@@ -126,6 +132,22 @@ Open **http://127.0.0.1:5000** in your browser.
 | `/demo` | GET | Built-in sample contract (no upload) |
 | `/report` | GET | Last `report.html` |
 | `/export/json` | GET | Download last `analysis.json` |
+| `/analyse/async` | POST | Upload, analyse in the background; poll `/status/<id>`, then open `/report/<id>` |
+| `/api/analyse`, `/api/demo` | POST / GET | Same analysis as JSON (used by the three-pane UI) |
+| `/v2/clause` | POST | v2 verified LLM analysis of one clause (`{"clause_text": ...}`), about 30 s locally |
+
+### v2: the verified local LLM (needed for the "Analyse with v2" button)
+
+v2 runs Gemma 4 E4B locally through [Ollama](https://ollama.com), so contracts never leave the machine.
+
+```powershell
+ollama pull gemma4:e4b
+ollama serve
+# warm the model so the first v2 click is fast (keeps it loaded for 30 min)
+curl -s http://localhost:11434/api/generate -d "{\"model\":\"gemma4:e4b\",\"prompt\":\"hi\",\"stream\":false,\"keep_alive\":\"30m\"}"
+```
+
+Locally the app uses Ollama by default. `LCA_LLM_BACKEND=vertex_openai` (with `GOOGLE_CLOUD_PROJECT` and Google application-default credentials) switches v2 to Gemma 4 on Vertex AI instead. With `LCA_PUBLIC=1` (the Docker image) v2 is off unless `LCA_LLM_BACKEND` is set, and the v2 buttons are hidden. v1 needs no LLM.
 
 Each successful `/analyse` or `/demo` run saves `report.html` and `analysis.json` in the project root (git-ignored). Reports include a legal disclaimer and export links.
 
@@ -203,6 +225,8 @@ venv\Scripts\python evaluation\compare_analyzers.py score --out-dir evaluation\r
 
 `run` writes the automatic metrics (`v1_template.json`, `v2_gemma4_e4b.json`) and a blind hand-review sheet.
 
+FAISS needs the `law-ai/InLegalBERT` model from Hugging Face (downloaded once, then cached). Without it the retriever falls back to statute map + BM25, and v1 on the gold set gives Hit@1 69%, Hit@3 90%, Hit@5 93%, MRR 0.77 instead of 76% / 93% / 97% / 0.82 (`--no-embeddings` gives the same fallback numbers). So FAISS adds two of the 29 clauses at Hit@1.
+
 ---
 
 ## Tests
@@ -247,7 +271,7 @@ The gold set `data/eval/kanoon_gold.csv` breaks that circle: **36 clauses quoted
 | Median time per clause | **0.2 s** | 34 s |
 | Cost | 0 | 0 (runs locally) |
 
-v2 gets there through three changes, none of them to the prompt: turning off Gemma's hidden reasoning (it used the whole token budget, giving 18 invalid outputs and 210 s per clause), counting over-long but verbatim quotes instead of dropping the risk, and the retrieval fixes above. With 36 rows one clause moves a rate by 3–14 points, so read these as directions, not decimals (Wilson 95% CIs are in the paper). Blind human review of 60 outputs: pending (`review_blind.csv`).
+v2 gets there through three changes, none of them to the prompt: turning off Gemma's hidden reasoning (it used the whole token budget, giving 18 invalid outputs and 210 s per clause), counting over-long but verbatim quotes instead of dropping the risk, and the retrieval fixes above. With 36 rows one clause moves a rate by 3–14 points, so read these as directions, not decimals (Wilson 95% CIs are in the paper). Blind human review of 60 outputs: planned (`compare_analyzers.py run` writes the `review_blind.csv` sheet).
 
 ### Classifier — three separate evaluations, each measuring something different
 

@@ -166,8 +166,10 @@ def _split_into_segments(text: str) -> list[dict]:
         body_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         body = text[body_start:body_end].strip()
 
-        # Fold heading into body so the clause is self-contained
-        full_text = (heading + " " + body).strip() if body else heading
+        # Fold heading into body so the clause is self-contained. Take the original span rather
+        # than heading + " " + body: the heading pattern stops after ~80 characters, often mid-word,
+        # and joining with a space split words ("by t he other party").
+        full_text = text[match.start(1):body_end].strip() if body else heading
 
         segments.append({
             "heading": heading,
