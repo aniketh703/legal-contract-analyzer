@@ -96,3 +96,79 @@ def test_api_analyse_rejects_missing_and_wrong_type(client):
 def test_v2_script_served(client):
     resp = client.get("/v2.js")
     assert resp.status_code == 200 and resp.mimetype == "application/javascript" and b"/v2/clause" in resp.data
+
+
+# --- review fixes on PR #7 --------------------------------------------------
+
+def test_v2_clause_rejects_clauses_the_prompt_would_cut(v2_client, monkeypatch):
+    from pipeline.llm_generator import MAX_CLAUSE_CHARS
+    monkeypatch.setenv("LCA_LLM_BACKEND", "fake")
+    too_long = v2_client.post("/v2/clause", json={"clause_text": "x" * (MAX_CLAUSE_CHARS + 1)})
+    assert too_long.status_code == 400
+    # at the limit (surrounding whitespace is stripped before the prompt, so it doesn't count)
+    at_limit = v2_client.post("/v2/clause", json={"clause_text": "  " + "x" * MAX_CLAUSE_CHARS + "\n"})
+    assert at_limit.status_code == 200
+
+
+def test_v2_off_in_public_mode_without_backend(v2_client, monkeypatch):
+    mod = importlib.import_module("app.main")
+    monkeypatch.setattr(mod, "PUBLIC", True)
+    monkeypatch.delenv("LCA_LLM_BACKEND", raising=False)
+    resp = v2_client.post("/v2/clause", json={"clause_text": NONCOMPETE})
+    assert resp.status_code == 503 and "LCA_LLM_BACKEND" in resp.get_json()["error"]
+    page = v2_client.get("/").get_data(as_text=True)
+    assert "var V2_ENABLED = false;" in page and "Run the verified LLM" not in page
+
+
+def test_v2_on_in_public_mode_with_backend(v2_client, monkeypatch):
+    mod = importlib.import_module("app.main")
+    monkeypatch.setattr(mod, "PUBLIC", True)
+    monkeypatch.setenv("LCA_LLM_BACKEND", "fake")
+    assert v2_client.post("/v2/clause", json={"clause_text": NONCOMPETE}).get_json()["status"] == "answered"
+    assert "var V2_ENABLED = true;" in v2_client.get("/").get_data(as_text=True)
+
+
+def test_v2_on_locally_by_default(client, monkeypatch):
+    mod = importlib.import_module("app.main")
+    monkeypatch.setattr(mod, "PUBLIC", False)
+    monkeypatch.delenv("LCA_LLM_BACKEND", raising=False)
+    assert mod._v2_backend() == "ollama"
+    assert "var V2_ENABLED = true;" in client.get("/").get_data(as_text=True)
+
+
+def test_async_report_served_per_task_in_public_mode(client, monkeypatch):
+    import io
+    import time
+    mod = importlib.import_module("app.main")
+    monkeypatch.setattr(mod, "PUBLIC", True)
+    monkeypatch.setattr(mod, "ARTIFACT_DIR", None)
+    seen = {}
+
+    def fake_run_pipeline(**kw):
+        seen["artifact_dir"] = kw["artifact_dir"]
+        return "<html>report for this visitor</html>", [{"clause_id": "1"}]
+
+    monkeypatch.setattr(mod, "run_pipeline", fake_run_pipeline)
+    resp = client.post("/analyse/async", data={"contract": (io.BytesIO(b"1.1 Terms."), "c.txt")},
+                       content_type="multipart/form-data")
+    task_id = resp.get_json()["task_id"]
+    for _ in range(200):
+        status = client.get(f"/status/{task_id}").get_json()
+        if status["status"] != "running":
+            break
+        time.sleep(0.02)
+    assert status["status"] == "done" and seen["artifact_dir"] is None
+    assert status["report_url"] == f"/report/{task_id}"
+    assert "/export/json" not in status["message"]
+    report = client.get(status["report_url"])
+    assert report.status_code == 200 and b"report for this visitor" in report.data
+
+
+def test_task_report_unknown_or_unfinished_is_404(client):
+    mod = importlib.import_module("app.main")
+    assert client.get("/report/no-such-task").status_code == 404
+    mod._TASKS["still-running"] = {"status": "running"}
+    try:
+        assert client.get("/report/still-running").status_code == 404
+    finally:
+        mod._TASKS.pop("still-running", None)
