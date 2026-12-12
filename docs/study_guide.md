@@ -435,7 +435,7 @@ The court applied a law not in our 196-section index (for example, A&C Act S.34 
 S.27: restraint of trade is void. S.74: only reasonable compensation up to the agreed sum. S.28: agreements barring access to courts are void, but arbitration and exclusive-jurisdiction clauses are allowed.
 
 **Q: What are the limitations?**
-Small test set; fixes found on it; refusal not calibrated; statute text without case law; the Label Studio annotations and blind human review are still to be completed.
+Small test set; fixes found on it; refusal not calibrated; statute text without case law; the Label Studio annotations are not completed, and the blind human review of 60 outputs is planned.
 
 **Q: What is next?**
 Blind human review of v2's outputs, a held-out court-ruled retrieval set, indexing more Acts (A&C S.34, Specific Relief Act), a v1/v2 switch in the web app for a full demo, and paper submission.

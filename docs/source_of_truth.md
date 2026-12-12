@@ -279,7 +279,7 @@ The gold set `data/eval/kanoon_gold.csv` breaks that circle: **36 clauses quoted
 | Median time per clause | **0.2 s** | 34 s |
 | Cost | 0 | 0 (runs locally) |
 
-v2 gets there through three changes, none of them to the prompt: turning off Gemma's hidden reasoning (it used the whole token budget, giving 18 invalid outputs and 210 s per clause), counting over-long but verbatim quotes instead of dropping the risk, and the retrieval fixes above. With 36 rows one clause moves a rate by 3–14 points, so read these as directions, not decimals (Wilson 95% CIs are in the paper). Blind human review of 60 outputs: pending (`review_blind.csv`).
+v2 gets there through three changes, none of them to the prompt: turning off Gemma's hidden reasoning (it used the whole token budget, giving 18 invalid outputs and 210 s per clause), counting over-long but verbatim quotes instead of dropping the risk, and the retrieval fixes above. With 36 rows one clause moves a rate by 3–14 points, so read these as directions, not decimals (Wilson 95% CIs are in the paper). Blind human review of 60 outputs: planned (`compare_analyzers.py run` writes the `review_blind.csv` sheet).
 
 ### Classifier — three separate evaluations, each measuring something different
 
