@@ -48,6 +48,7 @@ _RISK = {
     "PaymentTerms":    "LOW",
     "GoverningLaw":    "LOW",
     "Renewal":         "LOW",
+    "Novation":        "MEDIUM",
 }
 
 _UNKNOWN_TYPE = "Unknown"
@@ -120,17 +121,32 @@ def _ml_risk(clause_type: str) -> str:
 # ---------------------------------------------------------------------------
 
 _RULES: list[tuple[str, list[str], list[str], list[str]]] = [
-    (
-        "Termination",
-        [r"\bterminat\w*\b", r"\bnotice of termination\b", r"\bterminates?\s+this\s+agreement\b"],
-        [],
-        [],
-    ),
+    # Ties go to the earlier rule. Arbitration and Novation come before Termination: dispute clauses
+    # cover "breach, termination or invalidity", and supersession clauses often "terminate" the old deal.
     (
         "Arbitration",
         [r"\barbitrat\w*\b", r"\bconciliation\b"],
         [],
         [r"\bsection\s+\d+\s+of\s+the\s+arbitration\b"],  # avoid pure statute citations
+    ),
+    (
+        "Novation",
+        [r"\bnovat\w*\b", r"\bsupersed\w*\b", r"\bsupersession\b", r"\bentire (?:agreement|understanding)\b"],
+        [],
+        [],
+    ),
+    (
+        "Termination",
+        [r"\bterminat\w*\b", r"\bnotice of termination\b", r"\bterminates?\s+this\s+agreement\b",
+         r"\b(?:as )?at an end\b", r"\bput an end to\b"],
+        [],
+        [],
+    ),
+    (
+        "Exclusivity",
+        [r"\bexclusivity\b", r"\b(?:work|deal|supply|sell|engage)\w* exclusively\b", r"\bon an exclusive basis\b"],
+        [],
+        [r"\bexclusive jurisdiction\b"],
     ),
     (
         "Confidentiality",
@@ -200,6 +216,14 @@ _RULES: list[tuple[str, list[str], list[str], list[str]]] = [
             r"\bcircumstances? beyond.*control\b",
             r"\bneither party.*liable.*delay\b",
         ],
+        [],
+        [],
+    ),
+    (
+        # Before PaymentTerms: ties go to the earlier rule, and LD clauses always say "shall pay".
+        "LiquidatedDamages",
+        [r"\bliquidated damages\b", r"\bgenuine pre.?estimate\b", r"\bagreed damages\b",
+         r"\bper (?:complete )?(?:day|week|month) of delay\b", r"\bfor (?:each|every) (?:day|week) of delay\b"],
         [],
         [],
     ),
@@ -323,8 +347,9 @@ def _keyword_classify(text: str) -> tuple[str, float] | None:
 
 def _is_structural_clause(text: str, heading: str = "") -> bool:
     """Return True for boilerplate sections that should not be forced into a substantive risk label."""
-    haystack = f"{heading} {text}".lower()
-    return any(re.search(pattern, haystack) for pattern in _STRUCTURAL_HEADING_PATTERNS)
+    # Heading only: "parties"/"execution" occur in most clause bodies, which sent 7 of 29 court-ruled
+    # clauses (force majeure, arbitration, indemnity) to Unknown.
+    return any(re.search(pattern, heading.lower()) for pattern in _STRUCTURAL_HEADING_PATTERNS)
 
 
 def _supports_clause_type(clause_type: str, text: str, heading: str = "") -> bool:

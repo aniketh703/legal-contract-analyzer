@@ -10,9 +10,9 @@ as structured JSON with citations, and refuses when the retrieval is too weak to
                            refused                     refused
 
 Grounding is checked in code, not trusted to the model: every risk must cite a section that
-was actually retrieved, and its evidence quote (at most 25 words) must appear in that section's
-text. Risks that
+was actually retrieved, and its evidence quote must appear in that section's text. Risks that
 fail are dropped from the output and counted in `checks`; if none survive, the clause is refused.
+Quotes over 25 words are counted (quotes_too_long) but kept, since they are still verbatim.
 
 Retrieval gate. RRF scores are rank-based, so a raw threshold means little. The gate passes when
 either (a) the statute map supplied a section for the predicted clause type, or (b) the top
@@ -112,7 +112,8 @@ def _dedup(items) -> list:
 # ---------------------------------------------------------------------------
 
 def retrieval_support(sections: list[dict]) -> dict:
-    top = float(sections[0].get("score", 0.0)) if sections else 0.0
+    # max, not [0]: the retriever puts statute-map sections first regardless of RRF score
+    top = max((float(s.get("score", 0.0)) for s in sections), default=0.0)
     statute_map = any(s.get("source") == "statute_map" for s in sections)
     agreement = top > _AGREEMENT_SCORE
     return {"statute_map": statute_map, "agreement": agreement, "top_score": top,
@@ -178,11 +179,13 @@ def parse_output(text: str) -> dict:
         stmt, cits, quote = r.get("statement"), r.get("citations"), r.get("evidence_quote")
         if not isinstance(stmt, str) or not stmt.strip():
             raise OutputError(f'risks[{i}].statement must be a non-empty string')
-        if not isinstance(cits, list) or not cits or not all(isinstance(c, str) and c.strip() for c in cits):
-            raise OutputError(f'risks[{i}].citations must be a non-empty list of section ids')
-        if not isinstance(quote, str) or not quote.strip():
-            raise OutputError(f'risks[{i}].evidence_quote must be a non-empty string')
-        clean.append({"statement": stmt.strip(), "citations": [c.strip() for c in cits],
+        # An uncited or unquoted risk is well-formed but ungrounded: ground_risks drops and counts it,
+        # instead of one bad risk throwing away the whole answer (most of v2's invalid outputs on Gemma).
+        if not isinstance(cits, list) or not all(isinstance(c, str) for c in cits):
+            raise OutputError(f'risks[{i}].citations must be a list of section ids')
+        if not isinstance(quote, str):
+            raise OutputError(f'risks[{i}].evidence_quote must be a string')
+        clean.append({"statement": stmt.strip(), "citations": [c.strip() for c in cits if c.strip()],
                       "evidence_quote": quote.strip()})
     return {"status": "answered", "risk_level": obj["risk_level"], "enforceability": obj["enforceability"],
             "risks": clean, "recommended_action": action.strip()}
@@ -210,10 +213,11 @@ def ground_risks(risks: list[dict], sections: list[dict]) -> tuple[list[dict], d
         grounded = bool(quote) and any(quote in texts[c] for c in supported)
         if not grounded:
             checks["quotes_ungrounded"] += 1
-        too_long = len(r["evidence_quote"].split()) > MAX_QUOTE_WORDS
-        if too_long:
+        # A long quote is still verbatim statute text, so it is counted, not dropped: on Gemma the
+        # cap alone removed 44 of 69 risks. The verbatim check above is the anti-hallucination guard.
+        if len(r["evidence_quote"].split()) > MAX_QUOTE_WORDS:
             checks["quotes_too_long"] += 1
-        if supported and grounded and not too_long:
+        if supported and grounded:
             kept.append(dict(r, citations=supported))
         else:
             checks["risks_dropped"] += 1

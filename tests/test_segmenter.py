@@ -121,3 +121,28 @@ class TestSegmentContract:
         result = segment_contract(text=simple_contract, doc_id="test")
         all_text = " ".join(c["clause_text"] for c in result).lower()
         assert "arbitration" in all_text
+
+
+def test_short_real_clauses_kept_but_bare_headings_dropped():
+    text = ("8. GOVERNING LAW\n8.1 This Agreement shall be governed by the laws of India.\n\n"
+            "9. PAYMENT TERMS\n9.1 The Client shall pay all invoices within thirty (30) days of receipt.\n")
+    got = [c["clause_text"] for c in segment_contract(text=text)]
+    assert got == ["8.1 This Agreement shall be governed by the laws of India.",
+                   "9.1 The Client shall pay all invoices within thirty (30) days of receipt."]
+
+
+def test_long_numbered_line_keeps_words_whole():
+    # The numbered-heading pattern captures at most ~80 characters of the line; folding the
+    # heading back into the body must not insert a space where that cut falls mid-word.
+    line = ("2.1 Each party agrees to keep confidential all proprietary information disclosed by the "
+            "other party and shall not disclose such information to any third party.")
+    (clause,) = segment_contract(text="2. CONFIDENTIALITY\n" + line + "\n")
+    assert clause["clause_text"] == line
+
+
+def test_demo_contract_text_survives_segmentation():
+    from app.main import DEMO_CONTRACT
+    words = set(DEMO_CONTRACT.split())
+    for clause in segment_contract(text=DEMO_CONTRACT):
+        for word in clause["clause_text"].split():
+            assert word in words, f"segmenter created {word!r} in {clause['clause_text']!r}"

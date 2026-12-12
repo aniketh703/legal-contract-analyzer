@@ -9,6 +9,7 @@ Backends (pick with LCA_LLM_BACKEND):
     vertex_openai  (default) Vertex AI's OpenAI-compatible chat endpoint. Serves the managed
                    Gemma 4 model (google/gemma-4-26b-a4b-it-maas, listed in the `global` location).
     genai          google-genai SDK against Vertex AI, for a Gemini comparison arm.
+    ollama         local Ollama server (OLLAMA_HOST, default http://localhost:11434), Gemma 4 E4B, free.
     fake           offline, deterministic; quotes the first retrieved section. For dry runs/tests.
 
 Configuration (environment):
@@ -39,6 +40,7 @@ from typing import Callable
 DEFAULT_MODELS = {
     "vertex_openai": "google/gemma-4-26b-a4b-it-maas",
     "genai": "gemini-3.5-flash",
+    "ollama": "gemma4:e4b",
     "fake": "fake-echo",
 }
 
@@ -46,6 +48,8 @@ DEFAULT_MODELS = {
 PRICES_PER_M: dict[str, tuple[float, float]] = {
     "gemma-4-26b-a4b-it-maas": (0.15, 0.60),
     "gemini-3.5-flash": (1.50, 9.00),
+    "gemma4:e4b": (0.0, 0.0),
+    "gemma4:e2b": (0.0, 0.0),
     "fake-echo": (0.0, 0.0),
 }
 
@@ -107,6 +111,7 @@ class VertexOpenAICompatClient:
     """Vertex AI OpenAI-compatible chat completions (managed open models such as Gemma 4)."""
 
     backend = "vertex_openai"
+    extra_body: dict = {}
 
     def __init__(self, project: str, location: str = "global", model: str = DEFAULT_MODELS["vertex_openai"],
                  timeout: float = 60.0, token_provider: Callable[[], str] | None = None, session=None):
@@ -141,6 +146,7 @@ class VertexOpenAICompatClient:
             "messages": _fold_system(messages) if "gemma" in self.model.lower() else messages,
             "temperature": 0,
             "max_tokens": max_tokens,
+            **self.extra_body,
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
@@ -162,6 +168,24 @@ class VertexOpenAICompatClient:
         return LLMResponse(text=text, input_tokens=int(usage.get("prompt_tokens", 0)),
                            output_tokens=int(usage.get("completion_tokens", 0)),
                            model=data.get("model", self.model), raw=data)
+
+
+class OllamaClient(VertexOpenAICompatClient):
+    """Local Ollama server; same OpenAI-compatible chat API as Vertex, no auth, no cost."""
+
+    backend = "ollama"
+    # Gemma 4 "thinks" by default and the hidden reasoning counts against max_tokens: on the gold
+    # set it used the whole 1024-token budget, leaving the JSON empty or cut off (finish=length).
+    extra_body = {"reasoning_effort": "none"}
+
+    def __init__(self, model: str = DEFAULT_MODELS["ollama"], host: str = "http://localhost:11434",
+                 timeout: float = 300.0, session=None):
+        super().__init__("local", model=model, timeout=timeout, token_provider=lambda: "ollama", session=session)
+        self.host = host.rstrip("/")
+
+    @property
+    def url(self) -> str:
+        return f"{self.host}/v1/chat/completions"
 
 
 class GenAIClient:
@@ -261,9 +285,12 @@ def client_from_env(backend: str | None = None, model: str | None = None):
         return VertexOpenAICompatClient(project, location, model, timeout=float(os.environ.get("LCA_LLM_TIMEOUT", 60)))
     if backend == "genai":
         return GenAIClient(project, location, model)
+    if backend == "ollama":
+        return OllamaClient(model, os.environ.get("OLLAMA_HOST", "http://localhost:11434"),
+                            timeout=float(os.environ.get("LCA_LLM_TIMEOUT", 300)))
     if backend == "fake":
         return FakeClient(model=model)
-    raise LLMError(f"Unknown LCA_LLM_BACKEND {backend!r} (use vertex_openai, genai or fake)")
+    raise LLMError(f"Unknown LCA_LLM_BACKEND {backend!r} (use vertex_openai, genai, ollama or fake)")
 
 
 def _smoke(backend: str | None, model: str | None) -> int:

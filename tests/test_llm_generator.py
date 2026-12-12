@@ -88,12 +88,21 @@ def test_parse_accepts_fenced_json():
     (answer([risk(["ICA_S27"], "x")], risk_level="severe"), "risk_level"),
     (answer([risk(["ICA_S27"], "x")], enforceability="void"), "enforceability"),
     (answer([]), "risks"),
-    (answer([risk([], "x")]), "citations"),
-    (answer([risk(["ICA_S27"], " ")]), "evidence_quote"),
+    (answer([risk("ICA_S27", "x")]), "citations"),
+    (answer([risk(["ICA_S27"], None)]), "evidence_quote"),
 ])
 def test_parse_rejects_malformed(bad, msg):
     with pytest.raises(OutputError, match=msg):
         parse_output(bad)
+
+
+def test_uncited_risk_is_dropped_not_the_whole_answer():
+    good = risk(["ICA_S27"], "is restrained from exercising a lawful profession, trade or business")
+    reply = answer([good, risk([], ""), risk(["ICA_S27"], " ")])
+    assert len(parse_output(reply)["risks"]) == 3
+    res = generate_clause_analysis(CLAUSE, "NonCompete", [S27, S73], FakeClient(responses=[reply]))
+    assert not res.refused and len(res.risks) == 1
+    assert res.checks["risks_dropped"] == 2 and res.checks["repair_attempts"] == 0
 
 
 # --- end to end with a scripted model ---------------------------------------
@@ -184,10 +193,10 @@ def test_echo_fake_produces_a_grounded_answer():
     assert res.status == "answered" and res.cited == ["ICA_S27"]
 
 
-def test_over_long_quote_is_dropped_even_when_grounded():
+def test_over_long_quote_is_counted_but_kept_when_grounded():
     long_sec = dict(S27, text="Section 27. Restraint. " + " ".join(f"w{i}" for i in range(40)))
     quote = " ".join(f"w{i}" for i in range(30))          # verbatim, but 30 words > 25
-    reply = answer([risk(["ICA_S27"], quote)])
+    reply = answer([risk(["ICA_S27"], quote), risk(["ICA_S27"], quote + " invented")])
     res = generate_clause_analysis(CLAUSE, "NonCompete", [long_sec], FakeClient(responses=[reply]))
-    assert res.checks["quotes_too_long"] == 1 and res.checks["risks_dropped"] == 1
-    assert res.refused and res.checks["refused_ungrounded"] == 1
+    assert res.checks["quotes_too_long"] == 2 and res.checks["risks_dropped"] == 1
+    assert not res.refused and len(res.risks) == 1   # the long-but-verbatim one survives

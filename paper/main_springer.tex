@@ -1,0 +1,56 @@
+% Springer LNCS / LNNS version (llncs class), e.g. for ICIVC 2027 (Springer LNNS).
+% Same text as main.tex (IEEE): both \input abstract.tex and body.tex.
+% Build: tectonic main_springer.tex
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage{xcolor}
+\usepackage{url}
+\emergencystretch=1.5em % lets two long-word lines break inside the margin
+
+\begin{document}
+
+\title{Statute-Grounded Risk Analysis of Indian Commercial Contracts:
+Hybrid Retrieval, Verified LLM Generation, and a Court-Ruled Evaluation Set}
+\titlerunning{Statute-Grounded Risk Analysis of Indian Contracts}
+
+\author{Vustepalle Aniketh\inst{1} \and Mansi A. Radke\inst{2}}
+\authorrunning{V. Aniketh and M. A. Radke}
+
+\institute{Department of Electronics and Communication Engineering,
+Visvesvaraya National Institute of Technology, Nagpur, India\\
+\email{anikethvustepalle@gmail.com}
+\and
+Department of Computer Science and Engineering,
+Visvesvaraya National Institute of Technology, Nagpur, India\\
+\email{mansi.radke@cse.vnit.ac.in}}
+
+\maketitle
+
+\begin{abstract}
+\input{abstract}
+
+\keywords{Legal NLP \and Contract review \and Retrieval-augmented generation \and
+Grounded generation \and Indian Contract Act}
+\end{abstract}
+
+\input{body}
+
+\subsubsection*{Acknowledgments.}
+The authors thank the Department of Electronics and Communication Engineering, Visvesvaraya National
+Institute of Technology, Nagpur, for its support of this work. \input{ai_disclosure}
+
+\subsubsection*{Disclosure of Interests.}
+The authors have no competing interests to declare that are relevant to the content of this article.
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

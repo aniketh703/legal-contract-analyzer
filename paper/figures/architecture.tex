@@ -7,7 +7,7 @@
     align=center, font=\footnotesize, inner sep=3pt
   },
   sub/.style={
-    font=\scriptsize\itshape, align=center, text width=0.78\linewidth
+    font=\scriptsize\itshape, align=center, text width=0.80\linewidth
   },
   arr/.style={-{Stealth[length=5pt]}, thick}
 ]
@@ -22,14 +22,14 @@
 \node[sub, below=1pt of cls] (clssub) {TF-IDF+LR $\rightarrow$ keyword rules $\rightarrow$ InLegalBERT embedding};
 
 \node[box, below=18pt of clssub] (ret) {Retriever};
-\draw[arr] (cls) -- (ret);
-\node[sub, below=1pt of ret] (retsub) {Statute map $\rightarrow$ FAISS $\rightarrow$ BM25 $\rightarrow$ RRF fusion};
+\draw[arr] (clssub) -- (ret);
+\node[sub, below=1pt of ret] (retsub) {Statute map (ranked first) $+$ FAISS $+$ BM25, RRF fusion};
 
 \node[box, below=18pt of retsub] (gen) {Generator};
-\draw[arr] (ret) -- (gen);
-\node[sub, below=1pt of gen] (gensub) {Template-based, statute-aware};
+\draw[arr] (retsub) -- (gen);
+\node[sub, below=1pt of gen] (gensub) {v1: template \quad|\quad v2: retrieval gate $\rightarrow$ LLM (JSON) $\rightarrow$ validate $\rightarrow$ grounding check, else refuse};
 
-\node[box, below=18pt of gensub] (out) {Output: HTML risk report};
-\draw[arr] (gen) -- (out);
+\node[box, below=18pt of gensub] (out) {Output: risk report with cited sections};
+\draw[arr] (gensub) -- (out);
 
 \end{tikzpicture}

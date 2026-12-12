@@ -407,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--gold", type=Path, default=DEFAULT_GOLD)
     parser.add_argument("--no-embeddings", action="store_true",
                         help="skip the InLegalBERT fallback (no torch / model download needed)")
-    parser.add_argument("--llm-backend", choices=["vertex_openai", "genai", "fake"], default=None,
+    parser.add_argument("--llm-backend", choices=["vertex_openai", "genai", "ollama", "fake"], default=None,
                         help="v2: LLM backend (default: $LCA_LLM_BACKEND or vertex_openai)")
     parser.add_argument("--llm-model", default=None, help="v2: model id (default: $LCA_LLM_MODEL or per backend)")
     parser.add_argument("--skip-invalid", action="store_true", help="score only rows without validation errors")

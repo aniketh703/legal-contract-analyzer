@@ -48,8 +48,11 @@ _HEADING_PAT = re.compile(
     re.VERBOSE | re.IGNORECASE | re.MULTILINE,
 )
 
-# Minimum / maximum character lengths to keep a segment
-_MIN_CHARS = 80
+# Minimum / maximum character lengths to keep a segment. Real clauses can be short ("8.1 This Agreement
+# shall be governed by the laws of India." is 59 chars), so below _HEADING_CHARS only text with no
+# lowercase letter is treated as a bare heading ("2. CONFIDENTIALITY") and dropped.
+_MIN_CHARS = 40
+_HEADING_CHARS = 80
 _MAX_CHARS = 2000
 
 # Below this char count from native PDF text, try OCR (scanned PDFs)
@@ -163,8 +166,10 @@ def _split_into_segments(text: str) -> list[dict]:
         body_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         body = text[body_start:body_end].strip()
 
-        # Fold heading into body so the clause is self-contained
-        full_text = (heading + " " + body).strip() if body else heading
+        # Fold heading into body so the clause is self-contained. Take the original span rather
+        # than heading + " " + body: the heading pattern stops after ~80 characters, often mid-word,
+        # and joining with a space split words ("by t he other party").
+        full_text = text[match.start(1):body_end].strip() if body else heading
 
         segments.append({
             "heading": heading,
@@ -182,7 +187,7 @@ def _filter_and_label(segments: list[dict], doc_id: str) -> list[dict]:
     counter = 0
     for seg in segments:
         text = re.sub(r"\s+", " ", seg["text"]).strip()
-        if len(text) < _MIN_CHARS:
+        if len(text) < _MIN_CHARS or (len(text) < _HEADING_CHARS and not any(c.islower() for c in text)):
             continue
         if len(text) > _MAX_CHARS:
             text = text[:_MAX_CHARS]

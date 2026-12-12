@@ -58,8 +58,9 @@ _STATUTE_MAP: dict[str, list[str]] = {
     "IPAssignment":    ["ICA_S10", "ICA_S11"],
     "PaymentTerms":    ["ICA_S55"],
     "GoverningLaw":    [],
-    "Jurisdiction":    [],
+    "Jurisdiction":    ["ICA_S28"],   # S.28 governs ouster / exclusive-jurisdiction clauses
     "Renewal":         ["ICA_S62"],
+    "Novation":        ["ICA_S62"],   # entire-agreement / supersession clauses substitute or rescind prior contracts
     "DPDP":            ["IT_S43A", "IT_S79"],
     "GST":             ["ICA_S10"],
     "SpecificPerformance": ["ICA_S73"],
@@ -259,12 +260,19 @@ def _retrieve_for_clause(
     except Exception:
         pass
 
-    # Merge with RRF
+    # Merge with RRF. Statute-map sections always make the cut (in RRF order): FAISS and BM25
+    # agreeing on other sections could otherwise push them out of the top k.
     merged = _rrf_merge(ranked_lists)
+    guaranteed = guaranteed[:top_k]
+    others = [sid for sid, _ in merged if sid not in guaranteed]
+    chosen = set(guaranteed) | set(others[: top_k - len(guaranteed)])
+    # Map sections also rank first: long sections (ICA S.28, ~5x the median length) top FAISS and BM25
+    # for unrelated clauses, and two agreeing noisy lists outscore the curated map in RRF.
+    merged = sorted(((sid, s) for sid, s in merged if sid in chosen), key=lambda m: m[0] not in guaranteed)
 
     # Build result objects
     results = []
-    for sid, rrf_score in merged[:top_k]:
+    for sid, rrf_score in merged:
         if sid not in registry:
             continue
         sec = registry[sid]

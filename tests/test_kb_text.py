@@ -65,10 +65,11 @@ def test_no_ica_body_starts_mid_word(registry):
 
 
 def test_registry_keeps_faiss_alignment(registry):
-    # FAISS row i maps to the i-th registry key; the 189 embedded entries must stay first, in order.
+    # FAISS row i maps to the i-th registry key; ICA sections are in number order, then ARB/IT.
     ids = list(registry)
     assert ids[0] == "ICA_S1"
-    assert ids[185:189] == ["ARB_S8", "ARB_S11", "IT_S43A", "IT_S79"]
+    assert ids[14:17] == ["ICA_S15", "ICA_S16", "ICA_S17"]
+    assert ids[192:196] == ["ARB_S8", "ARB_S11", "IT_S43A", "IT_S79"]
 
 
 def test_segmenter_skips_table_of_contents():

@@ -140,6 +140,12 @@ _EXPLANATIONS: dict[str, str] = {
         "Confirm coverage types, minimum limits, and the obligation to name the other party "
         "as an additional insured."
     ),
+    "Novation": (
+        "This clause replaces, supersedes or rescinds earlier agreements between the parties. "
+        "{statute_line}"
+        "Check exactly which earlier agreements it covers: rights you rely on in them, such as an "
+        "arbitration clause or a guarantee, may no longer be enforceable."
+    ),
     "Exclusivity": (
         "This clause restricts one or both parties from dealing with competitors during the agreement. "
         "{statute_line}"
@@ -234,6 +240,7 @@ _ACTIONS: dict[str, str] = {
     "AuditRights":             "Negotiate notice periods (10–30 days), limit scope to relevant records, cap audit frequency.",
     "AntiAssignment":          "Confirm change-of-control is addressed and that consent cannot be unreasonably withheld.",
     "Insurance":               "Verify required coverage types, minimum limits, and additional-insured obligations.",
+    "Novation":                "List the earlier agreements it supersedes and carry forward any terms (arbitration, guarantees) you still need.",
     "Exclusivity":             "Assess whether exclusivity is reciprocal and negotiate carve-outs for existing relationships.",
     "ChangeOfControl":         "Confirm trigger definition and whether termination rights on change of control are mutual.",
     "UncappedLiability":       "Negotiate to limit uncapped exposure to fraud, wilful misconduct, and IP infringement only.",
@@ -417,18 +424,144 @@ h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: 0.25rem; }
 }
 .report-exports a:hover { text-decoration: underline; }
 
+/* v2: verified LLM analysis, run per clause on demand */
+.v2-box { margin-top: 0.75rem; }
+.v2-btn {
+    background: #4f46e5; color: #fff; border: 0; border-radius: 6px;
+    padding: 0.45rem 0.9rem; font-size: 0.85rem; cursor: pointer;
+}
+.v2-btn:hover { background: #4338ca; }
+.v2-btn:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+.v2-btn:disabled { background: #94a3b8; cursor: progress; }
+.v2-result:empty { display: none; }
+.v2-result {
+    margin-top: 0.6rem; padding: 0.75rem 0.9rem; border-radius: 8px;
+    background: #eef2ff; border: 1px solid #c7d2fe; font-size: 0.86rem; color: #1e1b4b;
+}
+.v2-result.refused { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+.v2-result.error { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+.v2-head { font-weight: 700; margin-bottom: 0.35rem; }
+.v2-meta { color: #475569; font-size: 0.78rem; margin-bottom: 0.5rem; }
+.v2-risk { margin: 0.5rem 0; }
+.v2-quote {
+    margin: 0.3rem 0 0 0; padding: 0.35rem 0.6rem; border-left: 3px solid #6366f1;
+    background: #fff; font-style: italic; color: #334155;
+}
+.v2-quote-label { font-size: 0.74rem; color: #4f46e5; font-style: normal; display: block; }
+.v2-checks { margin-top: 0.5rem; font-size: 0.78rem; color: #475569; }
+
 /* Print styling for PDF export */
 @media print {
     body { background: #fff; color: #000; padding: 0; }
     .clause-card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
     .summary-card { background: #fff; color: #000; border: 1px solid #ccc; page-break-inside: avoid; }
-    .report-exports, .action-box { display: none !important; }
+    .report-exports, .action-box, .v2-btn { display: none !important; }
     .verdict.high { background: #fff; color: #7f1d1d; border: 2px solid #7f1d1d; }
     .verdict.medium { background: #fff; color: #713f12; border: 2px solid #713f12; }
     .verdict.low { background: #fff; color: #14532d; border: 2px solid #14532d; }
     .pill { border: 1px solid #0369a1; }
     .pill.guaranteed { border: 1px solid #1d4ed8; font-weight: bold; }
 }
+"""
+
+
+# Runs v2 on one clause via POST /v2/clause. Model text is only ever set with textContent (no innerHTML),
+# so a clause or model reply cannot inject markup. The app origin is found the same way as the export links,
+# because the upload page opens this report as a blob: URL.
+_V2_SCRIPT = r"""
+(function () {
+  var origin = "";
+  try { origin = window.opener && window.opener.location.origin; } catch (e) { origin = ""; }
+  if (!origin || origin === "null") origin = window.location.origin;
+  if (!origin || origin === "null" || origin.indexOf("http") !== 0) origin = "";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function words(s) { return String(s || "").replace(/_/g, " "); }
+
+  function render(out, j) {
+    out.replaceChildren();
+    var refused = j.status === "refused";
+    out.className = "v2-result" + (refused ? " refused" : "");
+    out.appendChild(el("div", "v2-head", refused ? "v2 refused to answer" : "v2 analysis (verified)"));
+    out.appendChild(el("div", "v2-meta",
+      (j.model || "LLM") + " · " + j.seconds + " s · type " + j.clause_type + " · sections " +
+      (j.sections || []).map(function (s) { return s.section_id; }).join(", ")));
+    if (refused) {
+      out.appendChild(el("div", null, "Stopped by: " + (j.refused_by || "unknown")));
+      out.appendChild(el("div", null, "Reason: " + j.refusal_reason));
+      if (j.refused_by === "LLM unavailable") {
+        out.appendChild(el("div", "v2-checks", "Start the local model with: ollama serve"));
+      }
+      return;
+    }
+    out.appendChild(el("div", null, "Risk: " + j.risk_level + " · Enforceability: " + words(j.enforceability)));
+    (j.risks || []).forEach(function (r) {
+      var box = el("div", "v2-risk");
+      box.appendChild(el("div", null, r.statement));
+      var q = el("blockquote", "v2-quote");
+      q.appendChild(el("span", "v2-quote-label",
+        "Verbatim from " + r.citations.join(", ") + " (checked in code)"));
+      q.appendChild(document.createTextNode("“" + r.evidence_quote + "”"));
+      box.appendChild(q);
+      out.appendChild(box);
+    });
+    out.appendChild(el("div", null, "Recommended action: " + j.recommended_action));
+    var c = j.checks || {};
+    out.appendChild(el("div", "v2-checks",
+      c.risks_total + " risk(s) proposed by the model, " + c.risks_dropped +
+      " dropped by the grounding check · citations outside the evidence: " + c.citations_unsupported));
+  }
+
+  // Delegated, so buttons the web app adds after load work too (the app serves this file at /v2.js).
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest && ev.target.closest(".v2-btn");
+    if (!btn || btn.disabled) return;
+    (function () {
+      var card = btn.closest(".clause-card");
+      var out = card.querySelector(".v2-result");
+      var text = card.querySelector(".clause-text").textContent;
+      if (!origin) {
+        out.className = "v2-result error";
+        out.textContent = "v2 needs the app running: open this report from the Legal Contract Analyzer app.";
+        return;
+      }
+      btn.disabled = true;
+      var t0 = Date.now();
+      out.className = "v2-result";
+      out.replaceChildren(el("div", null, "Running the local LLM and checking its citations... 0 s"));
+      var timer = setInterval(function () {
+        out.firstChild.textContent = "Running the local LLM and checking its citations... " +
+          Math.round((Date.now() - t0) / 1000) + " s";
+      }, 1000);
+      fetch(origin + "/v2/clause", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clause_text: text })
+      })
+        .then(function (r) {
+          return r.json().then(function (j) {
+            if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+            return j;
+          });
+        })
+        .then(function (j) { render(out, j); })
+        .catch(function (e) {
+          out.className = "v2-result error";
+          out.textContent = "v2 failed: " + e.message;
+        })
+        .finally(function () {
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = "Run v2 again";
+        });
+    })();
+  });
+})();
 """
 
 
@@ -482,6 +615,10 @@ def _clause_card_html(clause: dict) -> str:
   <div class="section-label">Analysis</div>
   <div class="explanation">{explanation}</div>
   <div class="action-box"><strong>Recommended action:</strong>{action}</div>
+  <div class="v2-box">
+    <button type="button" class="v2-btn">Analyse with v2 (verified LLM)</button>
+    <div class="v2-result" aria-live="polite"></div>
+  </div>
 </div>"""
 
 
@@ -654,6 +791,7 @@ def generate_report(
 
   {cards_html}
   {summary}
+  <script>{_V2_SCRIPT}</script>
 </body>
 </html>"""
 

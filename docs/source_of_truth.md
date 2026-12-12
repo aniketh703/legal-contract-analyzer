@@ -22,20 +22,21 @@ User uploads contract (PDF / TXT)
         │
         ▼
   classifier.py       → adds clause_type + risk_level
-  (Stage 1: TF-IDF + LR ML model — 42 types, trained on CUAD + Indian data
+  (Stage 1: TF-IDF + LR ML model — 47 types, trained on CUAD + Indian data
    Stage 2: keyword rules fallback
    Stage 3: InLegalBERT embedding fallback)
         │
         ▼
   retriever.py        → adds retrieved_sections from ICA 1872 KB
   (statute map +        3-layer hybrid: statute map → FAISS → BM25
-   FAISS + BM25 +       193 ICA sections indexed
-   RRF fusion)
+   FAISS + BM25 +       196 sections indexed (192 ICA + A&C Act
+   RRF fusion)          S.8, S.11 + IT Act S.43A, S.79)
         │
         ▼
-  generator.py        → builds HTML risk report
-  (template-based,      statute-aware, varies by retrieved sections
-   no LLM required)
+  generator.py        → v1: template HTML risk report (no LLM)
+  llm_generator.py    → v2: local LLM (Gemma 4 via Ollama) writes JSON
+                        analysis; citations and quotes are checked in code
+                        against the retrieved sections, else it refuses
         │
         ▼
   Flask app           → serves report at /analyse (POST)
@@ -46,8 +47,9 @@ User uploads contract (PDF / TXT)
 | Source | Used for |
 |--------|---------|
 | **CUAD dataset** (US commercial contracts, ~9,400 labeled clauses) | Primary classifier training — 39 clause types, text-pattern recognition |
-| **Hand-crafted Indian clauses** (151 examples, 3 types) | Supplemental training — Arbitration, Confidentiality, Indemnification in Indian legal drafting style |
-| **Indian Contract Act 1872 PDF** | Knowledge base — 193 legal sections retrieved to explain risk |
+| **Hand-crafted Indian clauses** (251 examples, 8 types) | Supplemental training for the types CUAD lacks — Arbitration, Confidentiality, Indemnification, ForceMajeure, GST, StampDuty, SpecificPerformance, DPDP |
+| **Indian Contract Act 1872 PDF** (+ Arbitration Act S.8, S.11; IT Act S.43A, S.79) | Knowledge base — 196 sections retrieved to explain risk |
+| **Court-ruled gold set** (36 Indian Kanoon clauses) | Evaluation only — sections each court applied and its outcome (`data/eval/`) |
 
 > **Note on training data:** The CUAD dataset originates from US commercial contracts. It is used solely for *clause type detection* — identifying what kind of clause a piece of text is. This task is largely language-pattern-based and transfers well across jurisdictions. The Indian-law risk analysis (ICA statute mapping, risk explanations, recommended actions) is handled entirely by `retriever.py` and `generator.py`, which are built specifically for the Indian Contract Act 1872.
 
@@ -64,18 +66,28 @@ pipeline/
   train_classifier.py train TF-IDF + LR model from labeled CSV data
   segmenter.py        clause segmentation
   retriever.py        ICA 1872 statute retrieval (statute map + FAISS + BM25)
-  generator.py        HTML report generation
+  generator.py        v1: template HTML report generation
+  llm_generator.py    v2: verified LLM generator (citation + quote checks, refusals)
+  llm_client.py       LLM backends: Ollama (local Gemma 4 E4B), Vertex AI
 data/
   raw/                330 Indian Kanoon judgment JSONs (git-ignored)
   processed/          clauses.jsonl — curated clause examples
-  indian_clauses.csv  151 hand-crafted Indian contract examples (Arbitration / Confidentiality / Indemnification)
+  legal_contract_clauses.csv  CUAD training data (9.4k labeled clauses) for train_classifier.py
+  samples/kanoon_pages/  saved Indian Kanoon pages (search results, a judgment, a fragment view)
+  eval/               gold eval set spec + tooling inputs (never used for training)
+  indian_clauses.csv  251 hand-crafted Indian contract examples (8 types CUAD lacks: Arbitration, Confidentiality,
+                      Indemnification, ForceMajeure, GST, StampDuty, SpecificPerformance, DPDP)
   create_indian_clauses.py  script that generates indian_clauses.csv
-knowledge_base/       FAISS index + BM25 index + chunk_registry.json (193 ICA sections)
-evaluation/           evaluate_classifier.py, evaluate_retriever.py, results/
+knowledge_base/       FAISS index + BM25 index + chunk_registry.json (196 sections)
+evaluation/           classifier/retriever evals, compare_analyzers.py (v1 vs v2 on the gold set), results/
 label_studio/         import_tasks.json (212 tasks), prepare_import.py
 models/               tfidf_vectorizer.pkl, clause_classifier.pkl, risk_map.json
-tests/                116 unit tests (pytest)
-notebooks/            exploration notebooks
+mcp_server/           MCP server exposing the pipeline as 3 agent tools
+paper/                IEEE (main.tex) and Springer LNNS (main_springer.tex) papers
+deploy/               Hugging Face Spaces upload script
+tests/                295 tests (pytest)
+notebooks/            exploration notebooks + Colab fine-tune (and its executed copy with outputs)
+docs/report/          project report .docx files and the scripts that built them
 build_knowledge_base.py   one-time KB build script
 requirements.txt
 ```
@@ -108,7 +120,7 @@ Requires the **Indian Contract Act 1872** PDF placed anywhere accessible:
 python build_knowledge_base.py --pdf path\to\indian_contract_act_1872.pdf
 ```
 
-This produces `knowledge_base/chunk_registry.json`, `knowledge_base/faiss_index.bin`, and `knowledge_base/bm25_corpus.pkl` (193 ICA sections indexed).
+This produces `knowledge_base/chunk_registry.json`, `knowledge_base/faiss_index.bin`, and `knowledge_base/bm25_corpus.pkl` (192 ICA sections, plus A&C Act S.8, S.11 and IT Act S.43A, S.79 = 196 sections).
 
 ---
 
@@ -128,6 +140,22 @@ Open **http://127.0.0.1:5000** in your browser.
 | `/demo` | GET | Built-in sample contract (no upload) |
 | `/report` | GET | Last `report.html` |
 | `/export/json` | GET | Download last `analysis.json` |
+| `/analyse/async` | POST | Upload, analyse in the background; poll `/status/<id>`, then open `/report/<id>` |
+| `/api/analyse`, `/api/demo` | POST / GET | Same analysis as JSON (used by the three-pane UI) |
+| `/v2/clause` | POST | v2 verified LLM analysis of one clause (`{"clause_text": ...}`), about 30 s locally |
+
+### v2: the verified local LLM (needed for the "Analyse with v2" button)
+
+v2 runs Gemma 4 E4B locally through [Ollama](https://ollama.com), so contracts never leave the machine.
+
+```powershell
+ollama pull gemma4:e4b
+ollama serve
+# warm the model so the first v2 click is fast (keeps it loaded for 30 min)
+curl -s http://localhost:11434/api/generate -d "{\"model\":\"gemma4:e4b\",\"prompt\":\"hi\",\"stream\":false,\"keep_alive\":\"30m\"}"
+```
+
+Locally the app uses Ollama by default. `LCA_LLM_BACKEND=vertex_openai` (with `GOOGLE_CLOUD_PROJECT` and Google application-default credentials) switches v2 to Gemma 4 on Vertex AI instead. With `LCA_PUBLIC=1` (the Docker image) v2 is off unless `LCA_LLM_BACKEND` is set, and the v2 buttons are hidden. v1 needs no LLM.
 
 Each successful `/analyse` or `/demo` run saves `report.html` and `analysis.json` in the project root (git-ignored). Reports include a legal disclaimer and export links.
 
@@ -157,7 +185,7 @@ The ML classifier is pre-trained and saved in `models/`. To retrain (e.g. after 
 # Regenerate the Indian supplemental CSV (if you edited create_indian_clauses.py)
 python data/create_indian_clauses.py
 
-# Retrain on CUAD + Indian supplemental data
+# Retrain on CUAD (data/legal_contract_clauses.csv) + Indian supplemental data
 python pipeline/train_classifier.py
 ```
 
@@ -195,6 +223,18 @@ venv\Scripts\python evaluation\evaluate_retriever.py
 
 Results are written to `evaluation/results/classifier_report.json` and `evaluation/results/retriever_report.json`.
 
+```powershell
+# v1 vs v2 on the court-ruled gold set (needs `ollama serve` and `ollama pull gemma4:e4b`)
+venv\Scripts\python evaluation\compare_analyzers.py run --gold data\eval\kanoon_gold.csv --out-dir evaluation\results\compare --llm-backend ollama --contracts app\uploads\test_contract.txt
+
+# after filling in review_blind.csv (don't open review_key.json first)
+venv\Scripts\python evaluation\compare_analyzers.py score --out-dir evaluation\results\compare
+```
+
+`run` writes the automatic metrics (`v1_template.json`, `v2_gemma4_e4b.json`) and a blind hand-review sheet.
+
+FAISS needs the `law-ai/InLegalBERT` model from Hugging Face (downloaded once, then cached). Without it the retriever falls back to statute map + BM25, and v1 on the gold set gives Hit@1 69%, Hit@3 90%, Hit@5 93%, MRR 0.77 instead of 76% / 93% / 97% / 0.82 (`--no-embeddings` gives the same fallback numbers). So FAISS adds two of the 29 clauses at Hit@1.
+
 ---
 
 ## Tests
@@ -209,14 +249,37 @@ CI runs the same suite on push/PR (see `.github/workflows/ci.yml`). Offline env 
 
 ## Key findings
 
-### Retriever
+### Retriever — measured against what courts actually applied
 
-| Strategy | Hit@5 |
-|----------|-------|
-| BM25 only | 23.0% |
-| Statute map + BM25 | **100%** |
+The old retriever eval (`evaluate_retriever.py`) reported **100% Hit@5** (BM25 alone: 23%). Its "expected section" per clause type is a hand-written dict by the same author as the statute map, so it mostly checked the map against itself.
 
-The statute map layer (a hardcoded clause-type → ICA section mapping) guarantees the most relevant section is always retrieved, removing dependence on embedding similarity for known clause types.
+The gold set `data/eval/kanoon_gold.csv` breaks that circle: **36 clauses quoted verbatim in Indian judgments (SC + 6 High Courts, 29 of them from 2024+)**, each with the sections the *court* applied and whether it enforced the clause. Against it the same retriever scored **55% Hit@5**. Per-row error analysis then found four bugs and a ranking problem; each row below adds one round of fixes (29 in-scope rows; v1 and v2 share the retriever):
+
+| Stage | Hit@1 | Hit@3 | Hit@5 | MRR | Clause type correct |
+|---|---|---|---|---|---|
+| Baseline | 31% | 52% | 55% | 0.40 | 35% |
+| + boilerplate filter reads heading only, map sections always kept, LD rule, Jurisdiction→S.28 | 34% | 62% | 76% | 0.49 | 55% |
+| + Arbitration/Novation before Termination, Exclusivity / "at an end" / per-week-of-delay rules, Novation→S.62 | 38% | 76% | 97% | 0.59 | 68% |
+| + statute-map sections ranked first | **76%** | **93%** | **97%** | **0.82** | 68% |
+
+- **Biggest bug:** the "boilerplate" filter matched words like *parties* anywhere in the clause body, sending 7 of 29 real clauses (force majeure, arbitration, indemnity) to `Unknown`.
+- **Hubness:** ICA S.28 is ~530 words (5× the median) and shares wording with most dispute clauses, so it topped FAISS for 9 rows and BM25 for 10. Two noisy lists agreeing (2/61 in RRF) outvoted the curated map's top section (1/61). Ranking map sections first fixed it with no weight to tune.
+- **Honesty check:** these bugs were found on the same 36 rows they're scored on. The full classifier cascade on its labelled training clauses (never used to find bugs) also improved, CUAD 72.7% → 84.1% and Indian 73.3% → 96.4%, so the fixes didn't overfit the gold set. There is no separate court-ruled set for retrieval yet.
+
+### v1 (template) vs v2 (verified local LLM) — same retrieval, 36 court-ruled clauses
+
+| Metric | v1 template | v2 Gemma 4 E4B (local) |
+|---|---|---|
+| Citations matching the court's sections | 22% | **69%** |
+| Citations not in the retrieved evidence | 0% | 0% |
+| Out-of-scope clauses refused (of 7) | 0% | **43%** |
+| In-scope clauses wrongly refused (of 25) | **0%** | 28% |
+| Clauses answered (of 36) | 36 | 24 |
+| Enforceability agrees with the court | — | 41% (7 of 17 decided) |
+| Median time per clause | **0.2 s** | 34 s |
+| Cost | 0 | 0 (runs locally) |
+
+v2 gets there through three changes, none of them to the prompt: turning off Gemma's hidden reasoning (it used the whole token budget, giving 18 invalid outputs and 210 s per clause), counting over-long but verbatim quotes instead of dropping the risk, and the retrieval fixes above. With 36 rows one clause moves a rate by 3–14 points, so read these as directions, not decimals (Wilson 95% CIs are in the paper). Blind human review of 60 outputs: planned (`compare_analyzers.py run` writes the `review_blind.csv` sheet).
 
 ### Classifier — three separate evaluations, each measuring something different
 
@@ -264,7 +327,8 @@ This is the number the InLegalBERT fine-tune (see below) is being compared again
 
 ## Design decisions
 
-- **No LLM in the pipeline** — the generator is template-based, keeping the project fully offline and reproducible.
+- **The LLM runs locally and is checked, not trusted** — v2 uses Gemma 4 through Ollama, so contracts never leave the machine and cost nothing. Every citation must be a retrieved section and every evidence quote must appear verbatim in it; anything else is dropped, and a clause with no grounded risk is refused. v1 (template, no LLM) stays as the fast, deterministic fallback.
+- **Evaluate against courts, not against ourselves** — the court-ruled gold set replaced a self-written ground truth that had reported 100% Hit@5.
 - **3-layer hybrid retriever** — statute map (guaranteed lookup) → FAISS (semantic) → BM25 (lexical), fused with Reciprocal Rank Fusion.
 - **Label Studio annotation skipped** — 212 import tasks are prepared (`label_studio/import_tasks.json`) but annotation was not completed; classifier validation uses scraped labels.
 - **Evaluation kept honest over impressive** — when the embedding-fallback self-match leak was found, the real-world spot-check number was left at its lower, correct value (42.9%) rather than kept at the inflated 78.8%. A clean 47-class held-out benchmark (82.5%) was added specifically so the upcoming InLegalBERT comparison has a fair, leak-free baseline.
@@ -276,6 +340,11 @@ This is the number the InLegalBERT fine-tune (see below) is being compared again
 
 # HANDOFF.md
 > Last updated: 15 Sep 2026 | Next milestone: ECD502 Mid Evaluation-1, 19 Sep 2026
+
+> **Historical snapshot (Mid Evaluation-1, Sep 2026).** Several figures below are superseded: the 100% / 23% Hit@5
+> retriever numbers came from a self-written answer key (see README "Key findings"; on the court-ruled set the
+> retriever scores Hit@1 76%, Hit@5 97%), the knowledge base now has 196 sections, and the suite has 295 tests.
+> For current numbers use README.md and `evaluation/results/`.
 
 ---
 
