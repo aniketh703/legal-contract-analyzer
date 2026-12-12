@@ -1,61 +1,63 @@
-# Live Demo Script — Mid Evaluation-1
+# Live Demo Script — Final Evaluation (4–5 Jan 2027)
 
-10 minutes total per student. Budget the live demo to **2-3 minutes** — it's a supporting beat inside the talk, not the whole talk. Everything below assumes you're screen-sharing a terminal + browser.
+15 minutes per student including discussion, so the demo gets **2–3 minutes** at slide 16. The earlier
+Mid Evaluation-1 version of this script is in git history.
 
-## Before the call (do this the night before, not live)
+## The night before
 
-```bash
+```powershell
 cd legal-contract-analyzer
-git checkout master   # after the PR is merged
-python app/main.py
+git checkout master          # after PR #7 (and its fixes) is merged
+venv\Scripts\Activate.ps1
+pytest tests\ -q             # expect all tests to pass
+ollama pull gemma4:e4b       # only if not already pulled
 ```
 
-- Confirm it starts cleanly and prints `Running on http://127.0.0.1:5000`.
-- Open `http://127.0.0.1:5000/health` in a browser tab — confirm `{"status":"ok"}`. Leave this tab open; it's your fastest "is it alive" check if something looks frozen mid-call.
-- Leave the terminal and an empty browser tab ready. **Don't** leave the server running for hours before the call — restart it fresh 10-15 min before your slot so a stale process/port conflict doesn't bite you live.
+- Run the whole flow below once, end to end, on the laptop you will present from.
+- Also run it once with a **real PDF contract**, not just the sample (checklist item).
+- Slide 16 already has screenshots of the Document view and of a finished v2 analysis of clause 4.1,
+  so the slide itself is your fallback if the live demo fails.
+- Make sure InLegalBERT is cached (the first run downloads it). Without it FAISS is skipped and retrieval
+  falls back to statute map + BM25; the app still works, but the numbers you quote are for the full retriever.
 
-## During the call
+## 15 minutes before your slot
 
-**1. Set up the ask (10 sec)**
-> "I'll show the pipeline end-to-end on a sample contract, then walk through what changed in the evaluation since last time."
-
-**2. Run the demo (30 sec)**
-
-Open `http://127.0.0.1:5000/demo` in the browser tab. This runs the built-in sample Master Service Agreement (9 clause types: Termination, Confidentiality, Indemnification, NonCompete, LiabilityCap, ForceMajeure, Arbitration, GoverningLaw, PaymentTerms) through the full pipeline with no upload needed — the safest, fastest demo path since there's no file-picker or network variability.
-
-*(Backup if `/demo` is slow or the wifi is shaky: have `app/uploads/test_contract.txt` ready to upload via the `/` upload page instead — same idea, just pick "Try a sample contract" or the real MSA file.)*
-
-**3. Narrate the report (60-90 sec)**
-
-Scroll through the generated HTML report and point out, in this order:
-
-1. **Clause segmentation** — the contract got split into distinct numbered clauses.
-2. **Classification** — each clause is tagged with a type (e.g. "Indemnification") and a risk level badge (HIGH / MEDIUM / LOW).
-3. **Statute citations** — pick one HIGH-risk clause (e.g. Indemnification or LiabilityCap) and show the cited Indian Contract Act 1872 section(s) (e.g. S73, S74) with the plain-English explanation — this is the retriever's statute-map + FAISS + BM25 hybrid doing its job.
-4. **Disclaimer** — point out the legal disclaimer is present (shows you thought about responsible deployment, not just a model demo).
-
-**4. Bridge to the evaluation story (source of your "actual work done")**
-
-> "That pipeline is what I showed last time. What's new this cycle is entirely on the evaluation side — I found a bug that was inflating our accuracy number, fixed it, built a proper benchmark, and used it to test whether a legal-domain transformer beats our baseline."
-
-Switch to the slide deck / terminal for the baseline-vs-InLegalBERT numbers (see `docs/since_last_review.md` and the README "Key findings" section for the exact figures).
-
-## If something breaks live
-
-- **Server won't start**: check nothing else is bound to port 5000 (`lsof -i :5000` or just restart). Have a **pre-saved `report.html` screenshot** as a static fallback slide so you're never fully blocked.
-- **`/demo` hangs**: the embedding fallback (InLegalBERT) can be slow on first call (cold model load). If it's taking >15s, narrate while it loads rather than sitting in silence — or fall back to the screenshot.
-- **Wifi drops mid-call**: this is exactly why the screenshot fallback exists — never let a live-demo failure eat into your 10-minute slot recovering from it.
-
-## Optional: show the evaluation numbers live instead of on a slide
-
-```bash
-python3 -c "
-import json
-b = json.load(open('evaluation/results/tfidf_lr_baseline_47class.json'))
-n = json.load(open('evaluation/results/inlegalbert_47class.json'))
-print('TF-IDF+LR   :', b['accuracy'], b['classification_report']['macro avg']['f1-score'])
-print('InLegalBERT :', n['accuracy'], n['classification_report']['macro avg']['f1-score'])
-"
+```powershell
+ollama serve      # if it is not already running
+curl -s http://localhost:11434/api/generate -d "{\"model\":\"gemma4:e4b\",\"prompt\":\"hi\",\"stream\":false,\"keep_alive\":\"30m\"}"
+venv\Scripts\python app\main.py
 ```
 
-Only do this if you're confident about timing — a slide with the same numbers pre-formatted is safer under time pressure.
+Open http://127.0.0.1:5000, click **Try the sample contract**, open clause 4.1 and click **Analyse with v2**
+once, so the model is loaded and the first live request is not the slow one. Keep
+http://127.0.0.1:5000/health open in a tab as a quick "is it alive" check.
+
+## During the demo (slide 16)
+
+1. **Upload (10 s).** "This is a sample Master Service Agreement; the same works for an uploaded PDF or TXT."
+   Click **Try the sample contract**.
+2. **Document view (30 s).** Each clause is highlighted by risk and tagged with its type. Point at 4.1
+   Non-Compete (high) and 5.2 Liability Cap.
+3. **Insights panel (20 s).** Overall risk score, clause distribution, top issues, missing clauses.
+   Say once that the score is a heuristic, not a legal judgement (the panel says so too).
+4. **Clause Review on 4.1 (30 s).** Retrieved sections (ICA S.27 first, from the statute map), the v1
+   explanation and recommended action.
+5. **v2 on 4.1 (about 30 s while it runs).** Click **Analyse with v2**. While it runs, say: "The model can only
+   cite sections we retrieved, and every quote is checked word for word in code; otherwise the risk is dropped
+   or the clause is refused." When it finishes, point at the **Verbatim from ICA_S27 (checked in code)** box.
+6. **Back to the slides** for limitations (slide 17).
+
+## If something breaks
+
+- **v2 is slow or errors:** Ollama is not running or the model is cold. Don't wait in silence: say what v2
+  would show and point at the second screenshot on slide 16.
+- **Server won't start:** something else is on port 5000. Close it and start the app again.
+- **First analysis is slow (cold InLegalBERT load):** narrate the pipeline while it loads.
+
+## Questions the demo invites
+
+- *"Why is a plain 12-month term clause the top issue?"* Risk level comes from the clause type's entry in
+  `models/risk_map.json` (ExpirationDate is mapped to HIGH), not from reading the clause itself. Say so
+  plainly; per-clause risk scoring is future work.
+- *"What if the contract has no numbered headings?"* The segmenter falls back to paragraph splits.
+- *"Does the contract leave the machine?"* No: v1 needs no LLM and v2 runs on local Ollama.

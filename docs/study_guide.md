@@ -442,3 +442,15 @@ Blind human review of v2's outputs, a held-out court-ruled retrieval set, indexi
 
 **Q: What is MCP and why did you build it?**
 Model Context Protocol: a standard way for AI assistants to call tools. Our server lets an assistant such as Claude call the analyser directly.
+
+**Q: Has a small-business owner or a lawyer used it?**
+Not yet. All results are automatic metrics against court decisions; no user study or lawyer review has been done. Lawyer feedback is listed as future work (slide 18). Say this directly rather than implying user testing.
+
+**Q: How good is the segmenter?**
+It has unit tests but no accuracy metric. The gold set feeds clauses in directly, so segmentation errors are not part of any reported number. Segmentation of real PDFs (numbering styles, scanned pages) is an untested risk.
+
+**Q: If the statute map does most of the work, what does FAISS add?**
+Measured on the court-ruled set (v1, 29 rows): without FAISS (statute map + BM25 only) Hit@1 is 69%, Hit@3 90%, Hit@5 93%, MRR 0.77; with FAISS it is 76%, 93%, 97%, 0.82. So FAISS adds two clauses at Hit@1 and one at Hit@5. Reproduce with `compare_analyzers.py run --analyzers v1 --no-embeddings`.
+
+**Q: Why is a plain 12-month term clause rated high risk in the demo?**
+Risk level is looked up per clause type in `models/risk_map.json` (ExpirationDate is HIGH), not judged from the clause text. It is a known simplification; per-clause risk scoring is future work.

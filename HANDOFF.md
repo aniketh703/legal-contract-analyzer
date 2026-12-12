@@ -1,6 +1,11 @@
 # HANDOFF.md
 > Last updated: 15 Sep 2026 | Next milestone: ECD502 Mid Evaluation-1, 19 Sep 2026
 
+> **Historical snapshot (Mid Evaluation-1, Sep 2026).** Several figures below are superseded: the 100% / 23% Hit@5
+> retriever numbers came from a self-written answer key (see README "Key findings"; on the court-ruled set the
+> retriever scores Hit@1 76%, Hit@5 97%), the knowledge base now has 196 sections, and the suite has 295 tests.
+> For current numbers use README.md and `evaluation/results/`.
+
 ---
 
 ## Goal
