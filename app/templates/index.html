@@ -233,8 +233,8 @@
       <div class="empty">
         <h1>Statute-grounded contract review</h1>
         <p>Upload an Indian commercial contract. Each clause is classified, matched to the section of the
-          Indian Contract Act that governs it, and flagged by risk. Run the verified LLM (v2) on any clause
-          for a deeper, citation-checked analysis.</p>
+          Indian Contract Act that governs it, and flagged by risk.{% if v2_enabled %} Run the verified LLM (v2) on any clause
+          for a deeper, citation-checked analysis.{% endif %}</p>
       </div>
     </div>
   </main>
@@ -249,6 +249,7 @@
 <script>
 (function () {
   var MAX_BYTES = 10 * 1024 * 1024;
+  var V2_ENABLED = {{ 'true' if v2_enabled else 'false' }};  // false when the deploy has no LLM backend
   var EMPTY = document.querySelector(".empty");
   var state = { docs: [], active: null, tab: "document" };
   var queue = Promise.resolve();
@@ -436,12 +437,14 @@
       var act = el("div", "action");
       act.appendChild(el("b", null, "Recommended action: ")); act.appendChild(document.createTextNode(c.action));
       card.appendChild(act);
-      var box = el("div", "v2-box");
-      var btn = el("button", "v2-btn", "Analyse with v2 (verified LLM)"); btn.type = "button";
-      box.appendChild(btn);
-      var res = el("div", "v2-result"); res.setAttribute("aria-live", "polite");
-      box.appendChild(res);
-      card.appendChild(box);
+      if (V2_ENABLED) {
+        var box = el("div", "v2-box");
+        var btn = el("button", "v2-btn", "Analyse with v2 (verified LLM)"); btn.type = "button";
+        box.appendChild(btn);
+        var res = el("div", "v2-result"); res.setAttribute("aria-live", "polite");
+        box.appendChild(res);
+        card.appendChild(box);
+      }
       wrap.appendChild(card);
     });
     return wrap;

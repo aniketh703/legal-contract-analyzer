@@ -8,6 +8,7 @@ Routes:
     GET  /health     — Liveness check (JSON)
     POST /analyse    — Run pipeline, return HTML report
     GET  /report     — Last report.html
+    GET  /report/<task_id> — Report from one /analyse/async run (works in public mode too)
     GET  /export/json — Last analysis.json download
     GET  /demo       — Built-in sample contract
     POST /v2/clause  — v2 verified-LLM analysis of one clause (JSON in/out)
@@ -48,7 +49,7 @@ from pipeline.insights import _plain, build_insights, clause_view
 from pipeline.classifier import classify_clauses
 from pipeline.retriever import ARTIFACT_CACHE, retrieve_statutes
 from pipeline.llm_client import LLMError, client_from_env
-from pipeline.llm_generator import generate_clause_analysis
+from pipeline.llm_generator import MAX_CLAUSE_CHARS, generate_clause_analysis
 
 app = Flask(__name__, template_folder="templates")
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB limit
@@ -67,9 +68,24 @@ def _allowed(filename: str) -> bool:
     return Path(filename).suffix.lower() in ALLOWED_EXTENSIONS
 
 
+def _v2_backend() -> str | None:
+    """
+    LLM backend for /v2/clause, or None when this deployment has none.
+    Locally the default is the Ollama model. A public deploy (the Docker image) ships no Ollama
+    server, so there v2 is on only when LCA_LLM_BACKEND names a reachable backend.
+    """
+    backend = os.environ.get("LCA_LLM_BACKEND", "").strip()
+    if backend:
+        return backend
+    return None if PUBLIC else "ollama"
+
+
+V2_UNAVAILABLE = "v2 is not available on this deployment: no LLM backend is configured (set LCA_LLM_BACKEND)."
+
+
 @app.route("/")
 def index():
-    return render_template("index.html", public=PUBLIC)
+    return render_template("index.html", public=PUBLIC, v2_enabled=_v2_backend() is not None)
 
 
 @app.route("/health")
@@ -174,9 +190,22 @@ def status(task_id: str):
     elif task["status"] == "error":
         return jsonify({"status": "error", "message": task["message"]})
     elif task["status"] == "done":
-        # Usually, a real queue would return a URL to the report.
-        # We can just indicate it is done, or return the HTML.
-        return jsonify({"status": "done", "message": "Analysis complete. View /report or /export/json."})
+        # Public mode writes no report.html/analysis.json, so point at this task's own stored report.
+        report_url = f"/report/{task_id}"
+        if PUBLIC:
+            message = f"Analysis complete. View {report_url}."
+        else:
+            message = f"Analysis complete. View {report_url} (also /report or /export/json)."
+        return jsonify({"status": "done", "report_url": report_url, "message": message})
+
+
+@app.route("/report/<task_id>")
+def task_report(task_id: str):
+    """Report from one /analyse/async run, kept in memory, so it works when no files are written."""
+    task = _TASKS.get(task_id)
+    if not task or task.get("status") != "done":
+        return Response("No report for this task. Check /status/<task_id>.", status=404)
+    return Response(task["html"], mimetype="text/html")
 
 
 
@@ -290,7 +319,8 @@ def v2_js():
     return Response(_V2_SCRIPT, mimetype="application/javascript")
 
 
-MAX_V2_CLAUSE_CHARS = 8000
+# Same limit the prompt uses, so the model never sees a silently cut clause.
+MAX_V2_CLAUSE_CHARS = MAX_CLAUSE_CHARS
 # Which check stopped a refused clause, in pipeline order (keys are GenerationResult.checks counters).
 _REFUSAL_LAYER = {"refused_by_gate": "retrieval gate", "llm_errors": "LLM unavailable",
                   "invalid_output": "invalid output", "refused_by_model": "model",
@@ -302,21 +332,25 @@ def v2_clause():
     """
     v2 on one clause: classify and retrieve (same as the report), then the verified LLM generator.
     Per clause rather than per contract because a local model takes ~30 s per clause.
-    Backend: LCA_LLM_BACKEND, default the local Ollama model.
+    Backend: LCA_LLM_BACKEND, default the local Ollama model (none in public mode, see _v2_backend).
     """
     payload = request.get_json(silent=True) or {}
     text = payload.get("clause_text")
     if not isinstance(text, str) or not text.strip():
         return jsonify({"error": "clause_text is required."}), 400
-    if len(text) > MAX_V2_CLAUSE_CHARS:
-        return jsonify({"error": f"Clause is longer than {MAX_V2_CLAUSE_CHARS} characters."}), 400
+    if len(text.strip()) > MAX_V2_CLAUSE_CHARS:
+        return jsonify({"error": f"Clause is longer than {MAX_V2_CLAUSE_CHARS} characters. "
+                                 "Split it and analyse each part."}), 400
+    backend = _v2_backend()
+    if backend is None:
+        return jsonify({"error": V2_UNAVAILABLE}), 503
 
     start = time.perf_counter()
     classified = classify_clauses([{"clause_id": "v2", "clause_text": text}], use_embeddings=True)
     sections = retrieve_statutes(classified, cache=ARTIFACT_CACHE)[0]["retrieved_sections"]
     ctype = classified[0].get("clause_type", "Unknown")
     try:
-        client = client_from_env(os.environ.get("LCA_LLM_BACKEND", "ollama"))
+        client = client_from_env(backend)
     except LLMError as exc:
         return jsonify({"error": str(exc)}), 503
     res = generate_clause_analysis(text, ctype, sections, client)
