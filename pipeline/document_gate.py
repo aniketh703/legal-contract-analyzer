@@ -48,6 +48,12 @@ RESUME_REJECT_THRESHOLD = 4
 
 RESUME_STRUCTURAL_REJECT = 3
 
+# A document with this many distinct legal phrases and this many times more contract than
+# resume evidence is a contract, whatever stray resume signals it has.
+CLEAR_CONTRACT_LEGAL_HITS = 5
+
+CLEAR_CONTRACT_RATIO = 3
+
 
 
 CONTRACT_GATE_MESSAGE = (
@@ -543,24 +549,28 @@ def assess_document(
     resume_score += _filename_resume_boost(filename)
 
     section_count = _count_resume_sections(combined)
-
-    # --- Reject rules (order: structural resume signals first) ---
-    if resume_structural >= RESUME_STRUCTURAL_REJECT:
-        return False, CONTRACT_GATE_MESSAGE
-
-    if section_count >= 2:
-        return False, CONTRACT_GATE_MESSAGE
-
-    if _has_experience_education_skills_combo(norm):
-        return False, CONTRACT_GATE_MESSAGE
-
-    if resume_score >= RESUME_REJECT_THRESHOLD:
-        return False, CONTRACT_GATE_MESSAGE
-
     legal_hits = sum(
         1 for phrase in _LEGAL_CONTRACT_PHRASES if phrase in norm
     )
-    
+    # Real contracts carry contact details, year ranges and words like "experience";
+    # those resume signals must not veto overwhelming contract evidence.
+    clearly_contract = (legal_hits >= CLEAR_CONTRACT_LEGAL_HITS
+                        and contract_score >= CLEAR_CONTRACT_RATIO * resume_score)
+
+    # --- Reject rules (order: structural resume signals first) ---
+    if not clearly_contract:
+        if resume_structural >= RESUME_STRUCTURAL_REJECT:
+            return False, CONTRACT_GATE_MESSAGE
+
+        if section_count >= 2:
+            return False, CONTRACT_GATE_MESSAGE
+
+        if _has_experience_education_skills_combo(norm):
+            return False, CONTRACT_GATE_MESSAGE
+
+        if resume_score >= RESUME_REJECT_THRESHOLD:
+            return False, CONTRACT_GATE_MESSAGE
+
     # STRICT ENFORCEMENT: A document MUST contain at least one strongly indicative
     # legal phrase to be considered a contract. This completely prevents lists, 
     # medical data, or non-legal text from bypassing the gate.

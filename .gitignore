@@ -55,3 +55,8 @@ app/uploads/*
 
 # Office lock files
 ~$*
+demo_contracts/
+data/processed/*.inlegalbert.npz
+# Thesis drafts stay local until after the plagiarism check (repo is public)
+docs/report/MT24AAI187_Thesis_Draft*.docx
+paper/*.bbl

@@ -423,6 +423,14 @@ def _load_reference_embeddings(clauses_path: Path, tokenizer, model, device):
 
     import numpy as np
 
+    # Embedding the reference pool takes ~1 min on CPU, so keep it on disk across restarts.
+    # shortcut: the file is keyed on the clauses file's mtime only; delete it if the model changes.
+    disk = clauses_path.with_suffix(".inlegalbert.npz")
+    if disk.exists() and disk.stat().st_mtime >= clauses_path.stat().st_mtime:
+        saved = np.load(disk, allow_pickle=False)
+        _emb_cache["refs"] = (saved["embeddings"], saved["labels"].tolist())
+        return _emb_cache["refs"]
+
     rows = [json.loads(l) for l in clauses_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     embeddings = []
     labels = []
@@ -432,6 +440,10 @@ def _load_reference_embeddings(clauses_path: Path, tokenizer, model, device):
         labels.append(row["clause_type"])
 
     _emb_cache["refs"] = (np.vstack(embeddings), labels)
+    try:
+        np.savez(disk, embeddings=_emb_cache["refs"][0], labels=np.array(labels))
+    except OSError:
+        pass  # read-only deploy: the in-memory cache still works
     return _emb_cache["refs"]
 
 

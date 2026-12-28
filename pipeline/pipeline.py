@@ -45,7 +45,8 @@ def analyse_contract(
         name = contract_name or "Contract"
 
     raw_text = load_contract_text(path=path, text=text)
-    clauses = segment_contract(path=path, text=text)
+    # Segment the text already extracted: reading a PDF again costs as much as the first read.
+    clauses = segment_contract(text=raw_text, doc_id=path.stem if path is not None else None)
     result = {"contract_name": name, "text": _clean(raw_text), "clauses": [], "error": None}
     if not clauses:
         result["error"] = NO_CLAUSES_MESSAGE
