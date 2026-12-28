@@ -217,3 +217,33 @@ def test_liquidated_damages_beats_payment_wording():
 ])
 def test_keyword_types_for_common_wordings(text, expected):
     assert _keyword_classify(text)[0] == expected
+
+
+def test_reference_embedding_cache_is_per_model(tmp_path, monkeypatch):
+    # Vectors cached by one model must not be reused by another (different embedding space).
+    import numpy as np
+    from pipeline import classifier as clf
+
+    clauses = tmp_path / "clauses.jsonl"
+    clauses.write_text('{"clause_text": "The parties shall keep information confidential.", '
+                       '"clause_type": "Confidentiality"}\n', encoding="utf-8")
+
+    class FakeModel:
+        def __init__(self, name, dim):
+            self.name_or_path, self.dim = name, dim
+
+    monkeypatch.setattr(clf, "_embed", lambda text, tok, model, dev: np.ones(model.dim, dtype="float32"))
+    monkeypatch.setattr(clf, "_emb_cache", {})
+    first, _ = clf._load_reference_embeddings(clauses, None, FakeModel("org/model-a", 4), "cpu")
+
+    monkeypatch.setattr(clf, "_emb_cache", {})  # fresh process
+    second, labels = clf._load_reference_embeddings(clauses, None, FakeModel("org/model-b", 8), "cpu")
+
+    assert first.shape == (1, 4) and second.shape == (1, 8)
+    assert labels == ["Confidentiality"]
+    assert len(list(tmp_path.glob("clauses.*.npz"))) == 2
+
+    monkeypatch.setattr(clf, "_emb_cache", {})
+    monkeypatch.setattr(clf, "_embed", lambda *a: (_ for _ in ()).throw(AssertionError("re-embedded")))
+    again, _ = clf._load_reference_embeddings(clauses, None, FakeModel("org/model-a", 4), "cpu")
+    assert again.shape == (1, 4)  # same model: loaded from disk, not re-embedded

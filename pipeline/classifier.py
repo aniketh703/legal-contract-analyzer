@@ -423,13 +423,15 @@ def _load_reference_embeddings(clauses_path: Path, tokenizer, model, device):
 
     import numpy as np
 
-    # Embedding the reference pool takes ~1 min on CPU, so keep it on disk across restarts.
-    # shortcut: the file is keyed on the clauses file's mtime only; delete it if the model changes.
-    disk = clauses_path.with_suffix(".inlegalbert.npz")
+    # Embedding the reference pool takes ~1 min on CPU, so keep it on disk across restarts,
+    # one file per model: vectors from another model would be in a different embedding space.
+    model_id = str(getattr(model, "name_or_path", "") or type(model).__name__)
+    disk = clauses_path.with_name(f"{clauses_path.stem}.{re.sub(r'[^A-Za-z0-9]+', '_', model_id)}.npz")
     if disk.exists() and disk.stat().st_mtime >= clauses_path.stat().st_mtime:
         saved = np.load(disk, allow_pickle=False)
-        _emb_cache["refs"] = (saved["embeddings"], saved["labels"].tolist())
-        return _emb_cache["refs"]
+        if "model" in saved.files and str(saved["model"]) == model_id:
+            _emb_cache["refs"] = (saved["embeddings"], saved["labels"].tolist())
+            return _emb_cache["refs"]
 
     rows = [json.loads(l) for l in clauses_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     embeddings = []
@@ -441,7 +443,7 @@ def _load_reference_embeddings(clauses_path: Path, tokenizer, model, device):
 
     _emb_cache["refs"] = (np.vstack(embeddings), labels)
     try:
-        np.savez(disk, embeddings=_emb_cache["refs"][0], labels=np.array(labels))
+        np.savez(disk, embeddings=_emb_cache["refs"][0], labels=np.array(labels), model=np.array(model_id))
     except OSError:
         pass  # read-only deploy: the in-memory cache still works
     return _emb_cache["refs"]
