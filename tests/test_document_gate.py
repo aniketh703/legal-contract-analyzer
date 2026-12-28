@@ -61,6 +61,17 @@ class TestAssessDocument:
         assert ok is True
         assert msg == ""
 
+    def test_contract_with_contact_details_and_dates_passes(self):
+        # Real purchase terms (Siemens India, NITI EPC model) were rejected: contact lines,
+        # year ranges and "experience"/"education" tripped the resume rules.
+        text = DEMO_CONTRACT + (
+            "\nNotices: procurement@supplier.example, +91 9876543210.\n"
+            "The Supplier warrants relevant experience for 2018 - 2022 and 2022 - 2024 projects, "
+            "and shall provide training and education to the Purchaser's staff and the skills required.\n"
+        )
+        ok, msg = assess_document(text)
+        assert ok is True, msg
+
     def test_resume_rejects(self):
         ok, msg = assess_document(SAMPLE_RESUME)
         assert ok is False

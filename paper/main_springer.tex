@@ -1,7 +1,7 @@
-% Springer LNCS / LNNS version (llncs class), e.g. for ICIVC 2027 (Springer LNNS).
-% Same text as main.tex (IEEE): both \input abstract.tex and body.tex.
+% Springer proceedings version (svproc class, from the ICIVC 2027 template), for Springer LNNS.
+% Same body as main.tex (IEEE); the abstract is the shorter abstract_springer.tex (70-150 words).
 % Build: tectonic main_springer.tex
-\documentclass[runningheads]{llncs}
+\documentclass{svproc}
 
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb}
@@ -16,6 +16,7 @@
 \emergencystretch=1.5em % lets two long-word lines break inside the margin
 
 \begin{document}
+\mainmatter
 
 \title{Statute-Grounded Risk Analysis of Indian Commercial Contracts:
 Hybrid Retrieval, Verified LLM Generation, and a Court-Ruled Evaluation Set}
@@ -23,22 +24,22 @@ Hybrid Retrieval, Verified LLM Generation, and a Court-Ruled Evaluation Set}
 
 \author{Vustepalle Aniketh\inst{1} \and Mansi A. Radke\inst{2}}
 \authorrunning{V. Aniketh and M. A. Radke}
+\tocauthor{Vustepalle Aniketh and Mansi A. Radke}
 
 \institute{Department of Electronics and Communication Engineering,
 Visvesvaraya National Institute of Technology, Nagpur, India\\
-\email{anikethvustepalle@gmail.com}
+\email{anikethvustepalle03@gmail.com}
 \and
-Department of Computer Science and Engineering,
-Visvesvaraya National Institute of Technology, Nagpur, India\\
-\email{mansi.radke@cse.vnit.ac.in}}
+Project Supervisor, Department of Computer Science and Engineering,
+Visvesvaraya National Institute of Technology, Nagpur, India}
 
 \maketitle
 
 \begin{abstract}
-\input{abstract}
+\input{abstract_springer}
 
-\keywords{Legal NLP \and Contract review \and Retrieval-augmented generation \and
-Grounded generation \and Indian Contract Act}
+\keywords{Legal NLP, Contract review, Retrieval-augmented generation,
+Grounded generation, Indian Contract Act}
 \end{abstract}
 
 \input{body}
@@ -50,7 +51,7 @@ Institute of Technology, Nagpur, for its support of this work. \input{ai_disclos
 \subsubsection*{Disclosure of Interests.}
 The authors have no competing interests to declare that are relevant to the content of this article.
 
-\bibliographystyle{splncs04}
+\bibliographystyle{plain}
 \bibliography{references}
 
 \end{document}

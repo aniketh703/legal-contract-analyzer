@@ -58,10 +58,11 @@ Tick each box when done. "You" items must be done by you; "Ma'am" items need Dr.
 
 ## On presentation day
 
-- [ ] Start Ollama and warm the model (keeps it loaded 30 min):
-      `curl -s http://localhost:11434/api/generate -d "{\"model\":\"gemma4:e4b\",\"prompt\":\"hi\",\"stream\":false,\"keep_alive\":\"30m\"}"`
+- [ ] Start Ollama and warm the model (keeps it loaded 60 min; a cold first v2 click took ~4 min in testing):
+      `curl -s http://localhost:11434/api/generate -d "{\"model\":\"gemma4:e4b\",\"prompt\":\"hi\",\"stream\":false,\"keep_alive\":\"60m\"}"`
 - [ ] Start the app 15 min before your slot: `venv\Scripts\python app\main.py`, open http://127.0.0.1:5000,
-      click **Try the sample contract**, then **Analyse with v2** once
+      upload `demo_contracts\StartupIndia_NDA_Template.pdf` once (loads the models, ~60 s), then
+      **Analyse with v2** once on clause 12. Which real contracts to show: `demo_contracts\README.md`
 - [ ] Carry the deck on a USB drive and the PDF paper as backup
 
 ## Optional, if time allows
